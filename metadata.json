@@ -1,0 +1,6 @@
+{
+  "name": "SINAU PRABHA",
+  "description": "Media pembelajaran statistika interaktif bertema detektif data untuk siswa kelas VIII SMP, materi penyajian dan analisis data dalam 2 pertemuan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

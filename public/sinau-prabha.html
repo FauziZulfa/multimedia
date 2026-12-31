@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SINAU PRABHA — 2 Pertemuan Statistika Kelas VIII SMP</title>
+  <style>
+    :root { --navy:#0f172a; --navy2:#1e293b; --amber:#d97706; --amberL:#fbbf24; --green:#047857; --bg:#f1f5f9; --card:#fff; --border:#e2e8f0; --text:#0f172a; --muted:#475569; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:var(--sans); background:var(--bg); color:var(--text); line-height:1.55; }
+    header { position:sticky; top:0; z-index:40; background:var(--navy); color:#fff; border-bottom:1px solid var(--navy2); }
+    .nav-wrap { max-width:1120px; margin:0 auto; padding:0 16px; height:60px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .brand { font-weight:800; font-size:1.05rem; color:#fff; background:none; border:0; cursor:pointer; padding:0; white-space:nowrap; }
+    .nav-links { display:flex; gap:6px; overflow-x:auto; }
+    .nav-btn { background:transparent; border:0; color:#cbd5e1; font:600 0.84rem var(--sans); padding:8px 12px; border-radius:8px; cursor:pointer; white-space:nowrap; }
+    .nav-btn:hover { background:var(--navy2); color:#fff; }
+    .nav-btn.active { background:var(--amberL); color:var(--navy); }
+    main { max-width:1120px; margin:0 auto; padding:24px 16px 64px; }
+    .page { display:none; }
+    .page.active { display:block; }
+    .hero { background:var(--navy); color:#fff; border-radius:16px; padding:32px 24px; margin-bottom:20px; }
+    .kicker { font-size:0.78rem; font-weight:600; color:var(--amber); margin:0 0 6px; }
+    .hero .kicker { color:var(--amberL); }
+    h1 { font-size:clamp(1.6rem,4vw,2.35rem); margin:0 0 10px; line-height:1.15; }
+    h2 { font-size:1.25rem; margin:0 0 8px; }
+    h3 { font-size:1rem; margin:0 0 6px; }
+    .muted { color:var(--muted); font-size:0.9rem; }
+    .hero .muted { color:#cbd5e1; max-width:650px; }
+    .btn { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; font:700 0.85rem var(--sans); border-radius:8px; border:1px solid transparent; cursor:pointer; text-decoration:none; white-space:nowrap; }
+    .btn-amber { background:var(--amberL); color:var(--navy); }
+    .btn-dark { background:var(--navy); color:#fff; }
+    .btn-outline { background:#fff; color:var(--text); border-color:var(--border); }
+    .btn-ghost-dark { background:transparent; color:#fff; border-color:#475569; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .between { justify-content:space-between; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+    @media (max-width:820px){ .grid-2,.grid-3{ grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:16px; }
+    .card-dark { background:var(--navy); color:#fff; border-radius:12px; padding:20px; margin-bottom:16px; }
+    .tab-bar { display:inline-flex; flex-wrap:wrap; gap:4px; background:#e2e8f0; padding:4px; border-radius:10px; }
+    .tab-btn { border:0; background:transparent; color:#334155; font:600 0.82rem var(--sans); padding:8px 13px; border-radius:7px; cursor:pointer; }
+    .tab-btn.active { background:var(--navy); color:#fff; }
+    .table-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:10px; background:#fff; margin-top:10px; }
+    table { width:100%; border-collapse:collapse; font-size:0.86rem; }
+    th,td { padding:9px 12px; border-bottom:1px solid var(--border); text-align:left; }
+    th { background:#f8fafc; font-weight:700; font-size:0.78rem; color:#334155; }
+    .num { text-align:right; font-family:var(--mono); }
+    .formula { font-family:var(--mono); font-size:0.82rem; background:var(--navy); color:var(--amberL); padding:10px 12px; border-radius:8px; margin-top:8px; }
+    .step-box { border:1px solid var(--border); border-radius:10px; padding:14px; margin-bottom:12px; background:#f8fafc; }
+    .step-head { display:flex; align-items:flex-start; gap:10px; cursor:pointer; }
+    .step-head input { width:18px; height:18px; accent-color:var(--green); margin-top:2px; }
+    textarea,input[type="text"],input[type="url"] { width:100%; font:400 0.9rem var(--sans); color:var(--text); background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:9px 12px; margin-top:6px; }
+    textarea { min-height:84px; resize:vertical; }
+    .toast { position:fixed; right:16px; bottom:16px; background:var(--navy); color:#fff; padding:11px 15px; border-radius:10px; font-size:0.84rem; display:none; z-index:60; }
+    .lock-box { text-align:center; padding:42px 24px; background:#fff; border:1px solid var(--border); border-radius:14px; max-width:600px; margin:20px auto; }
+    footer { background:var(--navy); color:#cbd5e1; padding:20px 16px; font-size:0.8rem; }
+    .footer-inner { max-width:1120px; margin:0 auto; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <button class="brand" onclick="showPage('home')">SINAU PRABHA</button>
+      <nav class="nav-links">
+        <button class="nav-btn active" data-page="home" onclick="showPage('home')">Home</button>
+        <button class="nav-btn" data-page="learning" onclick="showPage('learning')">Learning Room</button>
+        <button class="nav-btn" data-page="exploration" onclick="showPage('exploration')">Data Exploration</button>
+        <button class="nav-btn" data-page="mission" onclick="showPage('mission')">Detective Mission</button>
+        <button class="nav-btn" data-page="quiz" onclick="showPage('quiz')">Quiz Room</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="row between" style="margin-bottom:18px;">
+      <div class="tab-bar">
+        <button class="tab-btn active" id="sw-p1" onclick="setMeeting(1)">Pertemuan 1: Menyajikan Data</button>
+        <button class="tab-btn" id="sw-p2" onclick="setMeeting(2)">&#128274; Pertemuan 2: Menafsirkan Data</button>
+      </div>
+      <button class="btn btn-outline" id="unlock-btn" onclick="toggleUnlockP2()">Guru: Buka Pertemuan 2</button>
+    </div>
+
+    <section id="page-home" class="page active">
+      <div class="hero">
+        <p class="kicker">Matematika Kelas VIII SMP · 2 Pertemuan (2 &times; 80 Menit)</p>
+        <h1>Pecahkan misteri angka bersama SINAU PRABHA</h1>
+        <p class="muted">Pertemuan 1 membahas cara <strong>menyajikan data</strong> (tabel frekuensi, diagram batang, garis, dan lingkaran). Pertemuan 2 membahas cara <strong>menafsirkan data</strong> (mean, median, modus, grafik menyesatkan, dan hukum data pribadi) — terkunci otomatis selama masih di Pertemuan 1.</p>
+        <div class="row" style="margin-top:16px;">
+          <button class="btn btn-amber" onclick="showPage('learning')">Mulai Learning Room</button>
+          <button class="btn btn-ghost-dark" onclick="showPage('mission')">Buka Detective Mission</button>
+        </div>
+      </div>
+      <div class="card" id="home-objectives"></div>
+    </section>
+
+    <section id="page-learning" class="page"></section>
+    <section id="page-exploration" class="page"></section>
+    <section id="page-mission" class="page"></section>
+    <section id="page-quiz" class="page"></section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span><strong>SINAU PRABHA</strong> · Matematika Kelas VIII SMP · 2 Pertemuan</span>
+      <button class="btn btn-ghost-dark" id="reset-btn" style="padding:6px 12px;font-size:0.78rem;" onclick="resetAll()">Atur ulang data lokal</button>
+    </div>
+  </footer>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const KEY = 'sinau_prabha_offline_v2';
+    const STEPS = [
+      { k:'understand', n:1, label:'Memahami Masalah' },
+      { k:'plan', n:2, label:'Menyusun Rencana' },
+      { k:'execute', n:3, label:'Melaksanakan Rencana' },
+      { k:'review', n:4, label:'Memeriksa Kembali' }
+    ];
+    const OBJECTIVES = {
+      1: [
+        ['1','Menyusun tabel frekuensi dari data mentah','Misi 1'],
+        ['2','Menyajikan data kategori dalam diagram batang','Misi 1'],
+        ['3','Menyajikan data yang berubah menurut waktu dalam diagram garis, dan membaca perubahannya','Misi 2'],
+        ['4','Menyajikan bagian dari keseluruhan dalam diagram lingkaran (menghitung persentase dan sudut)','Misi 3'],
+        ['5','Memilih jenis diagram yang sesuai dengan jenis data','Misi 3 (tugas pasangan)']
+      ],
+      2: [
+        ['1','Menentukan mean, median, dan modus data tunggal','Bagian Memahami, Kasus A'],
+        ['2','Memilih ukuran pemusatan yang paling mewakili ketika ada nilai ekstrem','Kasus A'],
+        ['3','Menentukan mean, median, dan modus dari tabel frekuensi, dan menghitung persentase dari tabel','Kasus C'],
+        ['4','Mengenali penyajian yang menyesatkan (sumbu tidak dimulai dari nol), lalu menghitung perubahan sebenarnya','Kasus B'],
+        ['5','Menarik kesimpulan yang didukung data','Sidang Detektif']
+      ]
+    };
+    const MISSIONS = [
+      {
+        id:'p1-m1', m:1, code:'P1 · MISI 1', title:'Toko Mulai Berjualan Daring (E-commerce)',
+        story:'Bu Rini menjual jajanan khas Solo lewat internet. Rekap 12 pesanan otomatis (fiktif):',
+        table:{ h:['No','Isi Pesanan'], r:[['1','Serabi 2, Wedang ronde 1'],['2','Klepon 4'],['3','Serabi 1, Getuk 2'],['4','Wedang ronde 2, Klepon 1'],['5','Serabi 3'],['6','Getuk 1, Klepon 2'],['7','Serabi 2, Wedang ronde 1'],['8','Klepon 1, Serabi 1'],['9','Getuk 2, Wedang ronde 2'],['10','Serabi 4'],['11','Klepon 2, Wedang ronde 2'],['12','Serabi 3, Getuk 1']] },
+        tasks:['Hitung jumlah porsi tiap menu dari seluruh pesanan, lalu isi tabel frekuensi (boleh memakai turus).','Buat diagram batang dari tabel itu.','Menu paling banyak & paling sedikit? Saran stok minggu depan? Untungnya catatan otomatis bagi Bu Rini dan pembeli?']
+      },
+      {
+        id:'p1-m2', m:1, code:'P1 · MISI 2', title:'Sensor Suhu Lemari Pendingin (IoT)',
+        story:'Data sensor suhu lemari pendingin Bu Rini dicatat setiap 2 jam (°C):',
+        table:{ h:['Pukul','06.00','08.00','10.00','12.00','14.00','16.00','18.00','20.00'], r:[['Suhu (°C)','4','5','4','6','9','4','5','3']] },
+        tasks:['Buat diagram garis.','Kapan suhu tertinggi dan terendah, dan berapa selisihnya?','Pada rentang pukul berapa suhu naik paling tajam, dan apa dugaanmu?','Mengapa lebih cocok diagram garis daripada batang atau lingkaran?']
+      },
+      {
+        id:'p1-m3', m:1, code:'P1 · MISI 3', title:'Diagram Lingkaran & Memilih Diagram (AI)',
+        story:'Chatbot Bu Rini menerima 100 pesan: pertanyaan harga & jam buka 60 (chatbot), pemesanan 25 (chatbot), komplain 15 (Bu Rini).',
+        table:{ h:['Jenis Pesan','Penjawab','Jumlah'], r:[['Harga & jam buka','Chatbot','60'],['Pemesanan','Chatbot','25'],['Komplain','Bu Rini','15'],['Total','Semua','100']] },
+        tasks:['Hitung persentase dan sudut tiap jenis lalu buat diagram lingkaran.','Berapa persen pesan ditangani chatbot, dan jenis pesan apa yang sebaiknya dijawab manusia?','Tugas pasangan: pasangkan pesanan per menu, suhu per jam, dan jenis pesan chatbot dengan diagram tepat beserta alasannya.']
+      },
+      {
+        id:'p2-memahami', m:2, code:'P2 · MEMAHAMI', title:'Waktu Tunggu Sebelum & Sesudah Chatbot',
+        story:'Bu Rini membandingkan waktu tunggu balasan pesan (menit) Senin–Jumat:',
+        table:{ h:['Kondisi','Sen','Sel','Rab','Kam','Jum'], r:[['Sebelum chatbot','40','35','50','45','30'],['Sesudah chatbot','5','10','5','15','5']] },
+        tasks:['Hitung mean, median, dan modus data sebelum dan sesudah chatbot.','Pada data sesudah, mengapa mean lebih besar dari median?']
+      },
+      {
+        id:'p2-a', m:2, code:'P2 · KASUS A', title:'Kebiasaan Layar (Semua Kelompok)',
+        story:'Jam memakai gawai per hari dari 10 siswa (fiktif): 2, 3, 3, 4, 5, 6, 3, 8, 3, 3.',
+        tasks:['Hitung mean, median, dan modus.','Ukuran mana yang paling mewakili umumnya siswa?','Tulis satu dampak positif, satu dampak negatif, dan satu saran.']
+      },
+      {
+        id:'p2-b', m:2, code:'P2 · KASUS B', title:'Iklan Grafik Menyesatkan (Kelompok Ganjil · UU ITE)',
+        story:'Akun palsu memasang iklan "Penjualan naik drastis!" dengan sumbu tegak mulai dari 96. Data asli: minggu lalu 98, minggu ini 100 pesanan.',
+        tasks:['Gambar ulang dengan sumbu mulai dari 0.','Hitung kenaikan sebenarnya (jumlah dan persen).','Jelaskan mengapa grafik menyesatkan dan aturan hukum apa yang berkaitan (UU ITE).']
+      },
+      {
+        id:'p2-c', m:2, code:'P2 · KASUS C', title:'Data Pelanggan Bocor ke Penipu (Kelompok Genap · Data Pribadi)',
+        story:'Daftar 20 pelanggan Bu Rini bocor ke penipu. Berikut banyak pesan mencurigakan yang diterima minggu ini:',
+        table:{ h:['Banyak pesan','0','1','2','3','4','5'], r:[['Banyak pelanggan','4','3','6','4','2','1']] },
+        tasks:['Hitung mean, median, dan modus banyak pesan dari tabel.','Berapa persen pelanggan menerima 3 pesan atau lebih?','Pelanggaran apa itu, apa yang sebaiknya dilakukan Bu Rini, dan cara melindungi data pribadi kita?']
+      }
+    ];
+    const EXITS = {
+      1: [
+        { id:'e1a', q:'(a) Dari 40 pesanan, 10 untuk getuk. Berapa persen dan berapa sudut juringnya?' },
+        { id:'e1b', q:'(b) Data jumlah pengunjung tiap jam pukul 08.00–14.00, diagram apa yang paling tepat? Mengapa?' }
+      ],
+      2: [
+        { id:'e2a', q:'Data: 3, 4, 4, 5, 24. Hitung mean, median, modus, lalu tentukan mana yang paling mewakili!' }
+      ]
+    };
+
+    function blankState() {
+      const missions = {};
+      MISSIONS.forEach(m => missions[m.id] = { c:{understand:false,plan:false,execute:false,review:false}, a:{understand:'',plan:'',execute:'',review:''} });
+      return { meeting:1, p2Unlocked:false, groupName:'', groupNo:'', members:'', missions, exits:{e1a:'',e1b:'',e2a:''}, base:96 };
+    }
+    let state = (()=>{ try{ return Object.assign(blankState(), JSON.parse(localStorage.getItem(KEY)||'{}')); }catch{ return blankState(); } })();
+    let activePage = 'home';
+    let activeMid = 'p1-m1';
+    function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch{} }
+    function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.style.display='block'; clearTimeout(window.__t); window.__t=setTimeout(()=>el.style.display='none',2200); }
+
+    function updateSwitcherUI(){
+      document.getElementById('sw-p1').classList.toggle('active', state.meeting===1);
+      const p2 = document.getElementById('sw-p2');
+      p2.classList.toggle('active', state.meeting===2);
+      p2.innerHTML = (state.p2Unlocked ? '' : '&#128274; ') + 'Pertemuan 2: Menafsirkan Data';
+      document.getElementById('unlock-btn').textContent = state.p2Unlocked ? 'Guru: Kunci Pertemuan 2' : 'Guru: Buka Pertemuan 2';
+    }
+    function setMeeting(m){
+      if(m===2 && !state.p2Unlocked){ toast('Pertemuan 2 masih terkunci. Klik "Guru: Buka Pertemuan 2" jika sudah siap.'); return; }
+      state.meeting = m;
+      const first = MISSIONS.find(x=>x.m===m);
+      if(first) activeMid = first.id;
+      save(); renderAll();
+    }
+    function toggleUnlockP2(){
+      state.p2Unlocked = !state.p2Unlocked;
+      state.meeting = state.p2Unlocked ? 2 : 1;
+      const first = MISSIONS.find(x=>x.m===state.meeting);
+      if(first) activeMid = first.id;
+      save(); renderAll();
+      toast(state.p2Unlocked ? 'Pertemuan 2 dibuka!' : 'Pertemuan 2 dikunci kembali.');
+    }
+    function showPage(id){
+      activePage = id;
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.page===id));
+      document.getElementById('page-'+id).classList.add('active');
+      renderAll();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+
+    function renderHome(){
+      const objs = OBJECTIVES[state.meeting];
+      document.getElementById('home-objectives').innerHTML =
+        '<h2>Tujuan Pembelajaran — Pertemuan '+state.meeting+': '+(state.meeting===1?'Menyajikan Data':'Menafsirkan Data')+'</h2>' +
+        '<p class="muted">Tujuan literasi digital menjadi pendamping tambahan, bukan pengganti tujuan matematika.</p>' +
+        '<div class="table-wrap"><table><thead><tr><th>No</th><th>Tujuan Pembelajaran</th><th>Tercapai Lewat</th></tr></thead><tbody>' +
+        objs.map(o=>'<tr><td class="num">'+o[0]+'</td><td>'+o[1]+'</td><td><strong>'+o[2]+'</strong></td></tr>').join('') +
+        '</tbody></table></div>';
+    }
+
+    function renderLearning(){
+      const el = document.getElementById('page-learning');
+      if(state.meeting===1){
+        el.innerHTML = '<p class="kicker">Pertemuan 1 · Menyajikan Data</p><h1>Learning Room (P1)</h1>' +
+          '<div class="grid-2"><div class="card"><h2>Tabel Frekuensi &amp; 3 Jenis Diagram</h2>' +
+          '<p class="muted"><strong>Tabel Frekuensi:</strong> merangkum data mentah (boleh pakai turus).</p>' +
+          '<p class="muted"><strong>Diagram Batang:</strong> membandingkan data kategori (pesanan per menu).</p>' +
+          '<p class="muted"><strong>Diagram Garis:</strong> data berubah menurut waktu (suhu per jam).</p>' +
+          '<p class="muted"><strong>Diagram Lingkaran:</strong> bagian dari keseluruhan (jenis pesan chatbot).</p></div>' +
+          '<div class="card"><h2>Rumus Diagram Lingkaran</h2><div class="formula">Persen = (f / n) &times; 100%<br>Sudut = (f / n) &times; 360&deg;</div>' +
+          '<p class="muted" style="margin-top:10px;">Catatan: Mean, median, dan modus dipelajari pada Pertemuan 2 setelah guru membuka aksesnya.</p></div></div>';
+      } else {
+        el.innerHTML = '<p class="kicker">Pertemuan 2 · Menafsirkan Data</p><h1>Learning Room (P2)</h1>' +
+          '<div class="grid-2"><div class="card"><h2>Mean, Median, Modus</h2>' +
+          '<p class="muted"><strong>Mean:</strong> jumlah semua nilai dibagi banyak data. Tabel: &Sigma;(f&middot;x) / &Sigma;f.</p>' +
+          '<p class="muted"><strong>Median:</strong> nilai tengah setelah diurutkan.</p>' +
+          '<p class="muted"><strong>Modus:</strong> nilai paling sering muncul.</p>' +
+          '<p class="muted">Jika ada nilai ekstrem, bandingkan mean dengan median/modus!</p></div>' +
+          '<div class="card"><h2>Tiga Aturan Hukum Digital</h2>' +
+          '<p class="muted"><strong>UU ITE Pasal 45A ayat (1):</strong> melarang informasi/iklan menyesatkan.</p>' +
+          '<p class="muted"><strong>UU PDP:</strong> melarang penyebaran data pribadi tanpa izin.</p>' +
+          '<p class="muted"><strong>Etika Digital:</strong> bijak memakai gawai dan jaga kode OTP.</p></div></div>';
+      }
+    }
+
+    function renderExploration(){
+      const el = document.getElementById('page-exploration');
+      if(state.meeting===1){
+        el.innerHTML = '<p class="kicker">Pertemuan 1 · Menyajikan Data</p><h1>Data Exploration (P1)</h1>' +
+          '<div class="grid-3">' +
+          '<div class="card"><h3>Jajanan Bu Rini (40 porsi)</h3><table><tr><th>Menu</th><th class="num">Porsi</th></tr><tr><td>Serabi</td><td class="num">16</td></tr><tr><td>Klepon</td><td class="num">10</td></tr><tr><td>Wedang ronde</td><td class="num">8</td></tr><tr><td>Getuk</td><td class="num">6</td></tr></table></div>' +
+          '<div class="card"><h3>Suhu Lemari Pendingin (°C)</h3><table><tr><th>Pukul</th><th class="num">Suhu</th></tr><tr><td>06.00</td><td class="num">4</td></tr><tr><td>08.00</td><td class="num">5</td></tr><tr><td>10.00</td><td class="num">4</td></tr><tr><td>12.00</td><td class="num">6</td></tr><tr><td>14.00</td><td class="num">9</td></tr><tr><td>16.00</td><td class="num">4</td></tr><tr><td>18.00</td><td class="num">5</td></tr><tr><td>20.00</td><td class="num">3</td></tr></table></div>' +
+          '<div class="card"><h3>Pesan Chatbot (100 pesan)</h3><table><tr><th>Jenis</th><th class="num">% / Sudut</th></tr><tr><td>Harga &amp; jam buka</td><td class="num">60% / 216&deg;</td></tr><tr><td>Pemesanan</td><td class="num">25% / 90&deg;</td></tr><tr><td>Komplain</td><td class="num">15% / 54&deg;</td></tr></table></div></div>';
+      } else {
+        const minY = state.base, maxY = 102, span = maxY - minY;
+        const h1 = Math.max(((98-minY)/span)*140, 2), h2 = Math.max(((100-minY)/span)*140, 2);
+        const col = minY===96 ? '#b91c1c' : '#047857';
+        el.innerHTML = '<p class="kicker">Pertemuan 2 · Menafsirkan Data</p><h1>Data Exploration (P2)</h1>' +
+          '<div class="card"><div class="row between"><div><h3>Simulasi Kasus B: Sumbu Mulai dari 96 vs 0</h3><p class="muted">Data asli: 98 &rarr; 100 pesanan (naik &asymp; 2%).</p></div>' +
+          '<div class="tab-bar"><button class="tab-btn '+(minY===96?'active':'')+'" onclick="state.base=96;save();renderExploration()">Sumbu 96</button><button class="tab-btn '+(minY===0?'active':'')+'" onclick="state.base=0;save();renderExploration()">Sumbu 0 (Jujur)</button></div></div>' +
+          '<svg viewBox="0 0 360 190" style="max-width:420px;width:100%;margin-top:14px;">' +
+          '<line x1="40" y1="160" x2="320" y2="160" stroke="#475569" stroke-width="1.5"/>' +
+          '<text x="34" y="164" text-anchor="end" font-size="11" fill="#475569">'+minY+'</text>' +
+          '<text x="34" y="24" text-anchor="end" font-size="11" fill="#475569">102</text>' +
+          '<rect x="95" y="'+(160-h1)+'" width="60" height="'+h1+'" rx="4" fill="'+col+'"/>' +
+          '<text x="125" y="'+(154-h1)+'" text-anchor="middle" font-size="12" font-family="monospace">98</text>' +
+          '<text x="125" y="178" text-anchor="middle" font-size="11">Minggu lalu</text>' +
+          '<rect x="205" y="'+(160-h2)+'" width="60" height="'+h2+'" rx="4" fill="'+col+'"/>' +
+          '<text x="235" y="'+(154-h2)+'" text-anchor="middle" font-size="12" font-family="monospace">100</text>' +
+          '<text x="235" y="178" text-anchor="middle" font-size="11">Minggu ini</text></svg></div>';
+      }
+    }
+
+    function renderMission(){
+      const el = document.getElementById('page-mission');
+      const list = MISSIONS.filter(x=>x.m===state.meeting);
+      const m = list.find(x=>x.id===activeMid) || list[0];
+      activeMid = m.id;
+      const p = state.missions[m.id];
+
+      const tabs = list.map(x=>'<button class="tab-btn '+(x.id===m.id?'active':'')+'" onclick="activeMid=\''+x.id+'\';renderMission()">'+x.code+'</button>').join('');
+      const tbl = m.table ? '<div class="table-wrap"><table><thead><tr>'+m.table.h.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+m.table.r.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>' : '';
+      const tasks = '<ol style="padding-left:20px;margin:10px 0 0;">'+m.tasks.map(t=>'<li>'+t+'</li>').join('')+'</ol>';
+      const stepsHtml = STEPS.map(s=>{
+        const ch = p.c[s.k] ? 'checked' : '';
+        const val = (p.a[s.k]||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+        return '<div class="step-box"><label class="step-head"><input type="checkbox" '+ch+' onchange="state.missions[\''+m.id+'\'].c[\''+s.k+'\']=this.checked;save()"/><strong>Langkah '+s.n+' — '+s.label+'</strong></label><textarea placeholder="Jawaban kelompok..." oninput="state.missions[\''+m.id+'\'].a[\''+s.k+'\']=this.value;save()">'+val+'</textarea></div>';
+      }).join('');
+      const exitsHtml = EXITS[state.meeting].map(q=>'<div style="margin-top:10px;"><strong>'+q.q+'</strong><textarea oninput="state.exits[\''+q.id+'\']=this.value;save()">'+(state.exits[q.id]||'').replace(/</g,'&lt;')+'</textarea></div>').join('');
+
+      el.innerHTML = '<p class="kicker">Pertemuan '+state.meeting+' · LKPD Kelompok</p><h1>Detective Mission</h1>' +
+        '<div class="card"><div class="grid-3"><div><strong>Nama Kelompok</strong><input type="text" value="'+state.groupName.replace(/"/g,'&quot;')+'" oninput="state.groupName=this.value;save()"></div>' +
+        '<div><strong>No. Kelompok (Ganjil/Genap)</strong><input type="text" value="'+state.groupNo.replace(/"/g,'&quot;')+'" oninput="state.groupNo=this.value;save()"></div>' +
+        '<div><strong>Anggota</strong><input type="text" value="'+state.members.replace(/"/g,'&quot;')+'" oninput="state.members=this.value;save()"></div></div></div>' +
+        '<div class="row between" style="margin-bottom:14px;"><div class="tab-bar">'+tabs+'</div><button class="btn btn-dark" onclick="downloadMeeting()">Download Rekap LKPD P'+state.meeting+'</button></div>' +
+        '<div class="card-dark"><p class="kicker" style="color:#fbbf24;">'+m.code+'</p><h2 style="color:#fff;">'+m.title+'</h2><p style="color:#cbd5e1;margin:6px 0 0;">'+m.story+'</p></div>' +
+        '<div class="card">'+tbl+'<h3 style="margin-top:14px;">Tugas Kelompok</h3>'+tasks+'</div>' +
+        '<div class="card"><h3>4 Langkah Investigasi</h3>'+stepsHtml+'</div>' +
+        '<div class="card"><h3>Exit Ticket Pertemuan '+state.meeting+'</h3>'+exitsHtml+'</div>';
+    }
+
+    function renderQuiz(){
+      const el = document.getElementById('page-quiz');
+      if(!state.p2Unlocked){
+        el.innerHTML = '<div class="lock-box"><p class="kicker">Pertemuan 2 · Terkunci</p><h2>Quiz Room dibuka pada Pertemuan 2</h2><p class="muted">Selesaikan Pertemuan 1 dulu. Guru dapat membuka akses Pertemuan 2 saat waktunya tiba.</p><div class="row" style="justify-content:center;margin-top:16px;"><button class="btn btn-amber" onclick="toggleUnlockP2()">Guru: Buka Pertemuan 2</button></div></div>';
+        return;
+      }
+      el.innerHTML = '<div class="card-dark"><p class="kicker" style="color:#fbbf24;">Pertemuan 2 · Evaluasi Akhir</p><h2 style="color:#fff;">Masuk ke Kuis Wayground</h2><p style="color:#cbd5e1;">Masukkan nama lengkap sesuai presensi kelas VIII saat bergabung.</p><div class="row" style="margin-top:14px;"><a class="btn btn-amber" href="https://wayground.com/join" target="_blank" rel="noopener">Buka Kuis di Wayground &rarr;</a></div></div>';
+    }
+
+    function downloadMeeting(){
+      const list = MISSIONS.filter(x=>x.m===state.meeting);
+      const lines = ['SINAU PRABHA — LKPD PERTEMUAN '+state.meeting, 'Kelompok: '+state.groupName+' ('+state.groupNo+')', 'Anggota: '+state.members, ''];
+      list.forEach(m=>{
+        lines.push('=== '+m.code+': '+m.title+' ===');
+        const p = state.missions[m.id];
+        STEPS.forEach(s=>lines.push(s.n+'. '+s.label+' '+(p.c[s.k]?'[✓]':'[ ]')+': '+(p.a[s.k].trim()||'(Belum diisi)')));
+        lines.push('');
+      });
+      lines.push('=== EXIT TICKET P'+state.meeting+' ===');
+      EXITS[state.meeting].forEach(q=>lines.push(q.q+'\nJawaban: '+(state.exits[q.id]||'(Belum diisi)')));
+      const blob = new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='lkpd-pertemuan-'+state.meeting+'.txt';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      toast('LKPD Pertemuan '+state.meeting+' diunduh.');
+    }
+
+    let armed=false;
+    function resetAll(){
+      const b=document.getElementById('reset-btn');
+      if(!armed){ armed=true; b.textContent='Klik lagi untuk hapus'; setTimeout(()=>{armed=false;b.textContent='Atur ulang data lokal';},4000); return; }
+      armed=false; b.textContent='Atur ulang data lokal';
+      localStorage.removeItem(KEY); state=blankState(); activeMid='p1-m1'; renderAll(); toast('Data lokal direset.');
+    }
+
+    function renderAll(){ updateSwitcherUI(); renderHome(); renderLearning(); renderExploration(); renderMission(); renderQuiz(); }
+    renderAll();
+  </script>
+</body>
+</html>
