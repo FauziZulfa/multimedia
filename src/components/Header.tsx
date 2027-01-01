@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { BarChart3, Menu, X } from 'lucide-react';
+import { BarChart3, LogOut, Menu, X } from 'lucide-react';
 import { PageId } from '../types';
 
 interface HeaderProps {
   activePage: PageId;
   onNavigate: (page: PageId, sectionId?: string) => void;
   onOpenGuide: () => void;
+  studentName?: string;
+  onLogout?: () => void | Promise<void>;
 }
 
 const NAV_ITEMS: { id: PageId; label: string }[] = [
@@ -16,7 +18,13 @@ const NAV_ITEMS: { id: PageId; label: string }[] = [
   { id: 'quiz', label: 'Quiz Room' },
 ];
 
-export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
+export function Header({
+  activePage,
+  onNavigate,
+  onOpenGuide,
+  studentName,
+  onLogout,
+}: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleNav = (page: PageId) => {
@@ -26,8 +34,8 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-[#C2D6EA]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
-        {/* Zone 1: Brand badge + wordmark matching Detective Mission prototype */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        {/* Zone 1: Brand badge + wordmark */}
         <button
           type="button"
           onClick={() => handleNav('home')}
@@ -66,15 +74,33 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
           })}
         </nav>
 
-        {/* Zone 3: Primary action + mobile toggle */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Zone 3: Student badge + Alur Belajar + logout + mobile toggle */}
+        <div className="flex items-center gap-2 shrink-0">
+          {studentName && (
+            <span className="hidden md:inline-flex items-center px-3 py-1.5 rounded-lg bg-[#EAF3FC] border border-[#C2D6EA] text-xs font-semibold text-[#132338] whitespace-nowrap max-w-[140px]">
+              <span className="break-words">{studentName}</span>
+            </span>
+          )}
+
           <button
             type="button"
             onClick={onOpenGuide}
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-[#1B5E9A] rounded-lg hover:bg-[#2A72B5] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[38px]"
+            className="hidden sm:inline-flex items-center justify-center px-3.5 py-2 text-xs font-semibold text-white bg-[#1B5E9A] rounded-lg hover:bg-[#2A72B5] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[38px]"
           >
             Alur Belajar
           </button>
+
+          {onLogout && (
+            <button
+              type="button"
+              onClick={() => void onLogout()}
+              aria-label="Keluar dari sesi siswa"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#C2D6EA] bg-[#DCEAF8] text-xs font-semibold text-[#132338] hover:bg-[#D4E7FA] transition-colors cursor-pointer min-h-[38px]"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span>Keluar</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -95,6 +121,13 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
             aria-label="Navigasi seluler"
             className="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1"
           >
+            {studentName && (
+              <div className="px-3 py-2 mb-1 rounded-lg bg-[#EAF3FC] border border-[#C2D6EA] text-xs text-[#455870]">
+                Masuk sebagai:{' '}
+                <strong className="text-[#132338]">{studentName}</strong>
+              </div>
+            )}
+
             {NAV_ITEMS.map((item) => {
               const isActive = activePage === item.id;
               return (
@@ -113,7 +146,8 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
                 </button>
               );
             })}
-            <div className="pt-2 mt-1 border-t border-[#C2D6EA] sm:hidden">
+
+            <div className="pt-2 mt-1 border-t border-[#C2D6EA] flex flex-col gap-2 sm:hidden">
               <button
                 type="button"
                 onClick={() => {
@@ -124,6 +158,19 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
               >
                 Alur Belajar
               </button>
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    void onLogout();
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-3 px-4 text-sm font-semibold text-[#132338] bg-[#DCEAF8] border border-[#C2D6EA] rounded-lg hover:bg-[#D4E7FA] transition-colors cursor-pointer min-h-[44px]"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>Keluar</span>
+                </button>
+              )}
             </div>
           </nav>
         </div>

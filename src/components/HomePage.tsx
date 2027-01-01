@@ -16,8 +16,7 @@ import {
 import { MeetingNumber, PageId, ReflectionState } from '../types';
 import { SafeImage } from './SafeImage';
 
-const P1_HERO_IMAGE_URL =
-  'https://lh3.googleusercontent.com/aida/ALJJyrCoSOfBEgKZdSyktY7B1Beiyr04vAsc_7u0q2H5E54TiB6RFQfkcBY1BNNRl7GiLEo1sngKEC_tdMrgbLbB4dopKBv95iw3Fcodar8N0Y-2LRd0xpeniSpgbSv0MLPIo8qgzsQMlL96enxTndVK_RxktHzPGqH0PjU3EYkIMTbCsOUpImBDznRfQCUv8sSvqmAj3ALI-jv_X-ck2iS_vuQ-U5jwcF9fT797L3lXB8nAf2r06nyc21vqArW_ya23rskO';
+const P1_HERO_IMAGE_URL = '/assets/home-hero-p1.jpg';
 
 interface HomePageProps {
   activeMeeting: MeetingNumber;

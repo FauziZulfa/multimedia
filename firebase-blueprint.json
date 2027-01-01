@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "ClassControlSettings": {
+      "title": "ClassControlSettings",
+      "description": "Shared classroom state controlling whether Pertemuan 2 is unlocked across all student devices.",
+      "type": "object",
+      "properties": {
+        "meeting2Unlocked": {
+          "type": "boolean",
+          "description": "Whether Pertemuan 2 (Menafsirkan Data) is unlocked for students."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the teacher who last updated this setting."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last unlock or lock action."
+        }
+      },
+      "required": ["meeting2Unlocked", "updatedBy", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Teacher/admin marker document managed in Firebase Console.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role marker for admin access."
+        }
+      },
+      "required": ["role"]
+    },
+    "StudentPresence": {
+      "title": "StudentPresence",
+      "description": "Real-time presence heartbeat showing which student is currently logged in and on which page.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name entered by the student on login."
+        },
+        "online": {
+          "type": "boolean",
+          "description": "Whether the student session is currently active."
+        },
+        "currentPage": {
+          "type": "string",
+          "enum": ["home", "learning", "exploration", "mission", "quiz"],
+          "description": "Current room/page the student is viewing."
+        },
+        "activeMeeting": {
+          "type": "integer",
+          "enum": [1, 2],
+          "description": "Currently active meeting (Pertemuan 1 or 2)."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student"],
+          "description": "Presence role marker."
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest presence update."
+        }
+      },
+      "required": ["name", "online", "currentPage", "activeMeeting", "role", "lastSeen"]
+    },
+    "StudentSubmission": {
+      "title": "StudentSubmission",
+      "description": "Student worksheet answers, exit tickets, warm-up score, reflection notes, and teacher grading fields.",
+      "type": "object",
+      "properties": {
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Display name of the submitting student."
+        },
+        "groupName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional group name."
+        },
+        "groupNumber": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Optional group number."
+        },
+        "groupMembers": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional list of group members."
+        },
+        "activeMeeting": {
+          "type": "integer",
+          "enum": [1, 2],
+          "description": "Meeting active when the student submitted."
+        },
+        "missionAnswers": {
+          "type": "object",
+          "maxProperties": 120,
+          "description": "Native map of question IDs to student answer strings (and diagram summaries)."
+        },
+        "exitTicketP1": {
+          "type": "object",
+          "maxProperties": 20,
+          "description": "Native map of Pertemuan 1 exit ticket answers."
+        },
+        "exitTicketP2": {
+          "type": "object",
+          "maxProperties": 20,
+          "description": "Native map of Pertemuan 2 exit ticket answers."
+        },
+        "reflection": {
+          "type": "object",
+          "properties": {
+            "keyInsight": { "type": "string", "maxLength": 1500 },
+            "challenge": { "type": "string", "maxLength": 1500 },
+            "questionForTeacher": { "type": "string", "maxLength": 1500 }
+          },
+          "required": ["keyInsight", "challenge", "questionForTeacher"]
+        },
+        "warmupScore": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 6,
+          "description": "Latest score on the 6-question warm-up quiz, or null if not attempted."
+        },
+        "warmupTotal": {
+          "type": "integer",
+          "enum": [6],
+          "description": "Total number of warm-up questions."
+        },
+        "teacherScore": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Numeric score assigned by the teacher (0-100)."
+        },
+        "teacherNote": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Feedback note written by the teacher."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted", "graded"],
+          "description": "Submission workflow state."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest student submission."
+        },
+        "gradedAt": {
+          "type": ["string", "null"],
+          "format": "date-time",
+          "description": "Server timestamp when the teacher saved the grade."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest document update."
+        }
+      },
+      "required": [
+        "studentName",
+        "groupName",
+        "groupNumber",
+        "groupMembers",
+        "activeMeeting",
+        "missionAnswers",
+        "exitTicketP1",
+        "exitTicketP2",
+        "reflection",
+        "warmupScore",
+        "warmupTotal",
+        "teacherScore",
+        "teacherNote",
+        "status",
+        "submittedAt",
+        "gradedAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "ClassControlSettings" },
+      "description": "Global non-PII class configuration document at /settings/classControl."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "AdminRecord" },
+      "description": "Read-only self-check admin registry managed outside the client in Firebase Console."
+    },
+    "/presence/{userId}": {
+      "schema": { "$ref": "StudentPresence" },
+      "description": "Student real-time presence docs; readable as a list only by verified teachers."
+    },
+    "/submissions/{userId}": {
+      "schema": { "$ref": "StudentSubmission" },
+      "description": "Student submitted answers and teacher grading docs; students access only their own doc, teachers can list and grade."
+    }
+  }
+}

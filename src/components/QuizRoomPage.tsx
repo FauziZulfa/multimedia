@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react';
 import {
   Check,
-  CheckCircle2,
-  Circle,
   Copy,
   ExternalLink,
   FilePenLine,
   Link2,
   Lock,
+  Send,
 } from 'lucide-react';
 import { PageId, QuizConfig, ReflectionState } from '../types';
 import { getSafeExternalUrl } from '../utils/storage';
@@ -22,16 +21,22 @@ interface QuizRoomPageProps {
   onUpdateReflection: (next: ReflectionState) => void;
   onNavigate: (page: PageId, sectionId?: string) => void;
   onNotify: (msg: string) => void;
+  onSaveWarmupScore?: (score: number) => void;
+  onSubmitToTeacher?: () => void | Promise<void>;
+  isSubmitting?: boolean;
+  submissionStatus?: 'submitted' | 'graded' | null;
+  teacherScore?: number | null;
+  teacherNote?: string;
 }
 
-interface WarmupQuestion {
+export interface WarmupQuestion {
   id: string;
   text: string;
   options: { value: 'a' | 'b' | 'c' | 'd'; label: string }[];
   answer: 'a' | 'b' | 'c' | 'd';
 }
 
-const WARMUP_QUESTIONS: WarmupQuestion[] = [
+export const WARMUP_QUESTIONS: WarmupQuestion[] = [
   {
     id: 'q1',
     text: '1. Diagram yang paling tepat untuk menunjukkan perubahan suhu ruangan setiap jam adalah...',
@@ -105,22 +110,18 @@ type ReflectionFieldKey = keyof ReflectionState;
 const REFLECTION_PROMPTS: {
   key: ReflectionFieldKey;
   pillLabel: string;
-  prefix: string;
 }[] = [
   {
     key: 'keyInsight',
     pillLabel: 'Paling dipahami',
-    prefix: 'Paling dipahami: ',
   },
   {
     key: 'challenge',
     pillLabel: 'Masih menantang',
-    prefix: 'Masih menantang: ',
   },
   {
     key: 'questionForTeacher',
     pillLabel: 'Pertanyaan',
-    prefix: 'Pertanyaan untuk guru: ',
   },
 ];
 
@@ -131,9 +132,14 @@ export function QuizRoomPage({
   reflection,
   onUpdateReflection,
   onNotify,
+  onSaveWarmupScore,
+  onSubmitToTeacher,
+  isSubmitting = false,
+  submissionStatus = null,
+  teacherScore = null,
+  teacherNote = '',
 }: QuizRoomPageProps) {
   const [editing, setEditing] = useState(false);
-  const [showReadiness, setShowReadiness] = useState(false);
   const [draftUrl, setDraftUrl] = useState(quiz.url);
   const [draftCode, setDraftCode] = useState(quiz.code);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -161,6 +167,7 @@ export function QuizRoomPage({
       }
     });
     setSubmittedScore(score);
+    onSaveWarmupScore?.(score);
     if (answered < totalQuestions) {
       setWarmupFeedback(
         `Baru ${answered} dari ${totalQuestions} soal terjawab. Lengkapi semua ya!`
@@ -210,25 +217,9 @@ export function QuizRoomPage({
     }
   };
 
-  const toggleCheck = (key: keyof QuizConfig['readinessChecks']) => {
-    onUpdateQuiz({
-      ...quiz,
-      readinessChecks: {
-        ...quiz.readinessChecks,
-        [key]: !quiz.readinessChecks[key],
-      },
-    });
-  };
-
   const handleSelectPrompt = (item: (typeof REFLECTION_PROMPTS)[number]) => {
     setActivePrompt(item.key);
     setReflStatus('');
-    if (!reflection[item.key].trim()) {
-      onUpdateReflection({
-        ...reflection,
-        [item.key]: item.prefix,
-      });
-    }
     window.requestAnimationFrame(() => {
       textareaRef.current?.focus();
     });
@@ -247,33 +238,6 @@ export function QuizRoomPage({
       setReflStatus('Catatan siap disalin manual.');
     }
   };
-
-  const activePromptConfig =
-    REFLECTION_PROMPTS.find((p) => p.key === activePrompt) || REFLECTION_PROMPTS[0];
-
-  const readinessItems: {
-    key: keyof QuizConfig['readinessChecks'];
-    label: string;
-    detail: string;
-  }[] = [
-    {
-      key: 'watchedVideo',
-      label: 'Sudah mempelajari Learning Room P1 & P2',
-      detail: 'Memahami penyajian data dan ukuran pemusatan (mean, median, modus).',
-    },
-    {
-      key: 'exploredData',
-      label: 'Sudah mencoba Data Exploration',
-      detail: 'Membandingkan diagram jujur vs sumbu terpotong serta tabel frekuensi.',
-    },
-    {
-      key: 'completedMissions',
-      label: 'Sudah menyelesaikan Detective Mission P1 & P2',
-      detail: 'Mengerjakan Misi 1–3, Kasus A, Kasus B/C, serta Sidang Detektif.',
-    },
-  ];
-
-  const allReady = Object.values(quiz.readinessChecks).every(Boolean);
 
   return (
     <div className="animate-panel-in max-w-md mx-auto bg-[#EAF3FC]">
@@ -375,56 +339,6 @@ export function QuizRoomPage({
                   <span>{editing ? 'Tutup' : 'Tautan'}</span>
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setShowReadiness((prev) => !prev)}
-                className="self-start text-[12px] font-semibold text-[#1B5E9A] cursor-pointer"
-              >
-                {showReadiness
-                  ? 'Sembunyikan cek kesiapan'
-                  : 'Lihat cek kesiapan sebelum kuis'}
-              </button>
-
-              {showReadiness && (
-                <div className="border border-[#C2D6EA] rounded-[8px] overflow-hidden">
-                  <div className="px-3 py-2 bg-[#DCEAF8] border-b border-[#C2D6EA] text-[12px] text-[#455870]">
-                    {allReady
-                      ? 'Semua persiapan sudah lengkap. Selamat mengerjakan!'
-                      : 'Centang tahap yang sudah selesai kamu kerjakan.'}
-                  </div>
-                  <ul className="divide-y divide-[#CFE2F5]">
-                    {readinessItems.map((item) => {
-                      const checked = quiz.readinessChecks[item.key];
-                      return (
-                        <li key={item.key}>
-                          <button
-                            type="button"
-                            onClick={() => toggleCheck(item.key)}
-                            className="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-[#EAF3FC] cursor-pointer"
-                          >
-                            <span className="mt-0.5 shrink-0">
-                              {checked ? (
-                                <CheckCircle2 className="w-4 h-4 text-[#1B5E9A]" />
-                              ) : (
-                                <Circle className="w-4 h-4 text-[#B5D0EB]" />
-                              )}
-                            </span>
-                            <span>
-                              <span className="block text-[12px] font-semibold text-[#132338]">
-                                {item.label}
-                              </span>
-                              <span className="block text-[11px] text-[#455870]">
-                                {item.detail}
-                              </span>
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
 
               {editing && (
                 <form
@@ -624,11 +538,6 @@ export function QuizRoomPage({
               });
               if (reflStatus) setReflStatus('');
             }}
-            placeholder={
-              activePrompt === 'keyInsight'
-                ? 'Paling dipahami: Aku sekarang paham cara memilih diagram batang dan garis...'
-                : `${activePromptConfig.prefix}Tulis catatan singkatmu di sini...`
-            }
             className="w-full rounded-[8px] bg-[#DCEAF8] border border-[#C2D6EA] text-[14px] leading-[22px] text-[#132338] p-3 focus:bg-white focus:border-[#1B5E9A] outline-none resize-y"
           />
 
@@ -649,6 +558,51 @@ export function QuizRoomPage({
             </button>
           </div>
         </article>
+
+        {onSubmitToTeacher && (
+          <article className="bg-white border border-[#C2D6EA] rounded-[12px] p-4 flex flex-col gap-3">
+            <div className="space-y-1">
+              <h2 className="font-display text-[17px] leading-[24px] font-bold text-[#132338]">
+                Kirim ke Guru
+              </h2>
+              <p className="text-[13px] leading-[20px] text-[#455870]">
+                Simpan skor pemanasan, jawaban misi, dan catatan refleksimu langsung agar bisa diperiksa guru.
+              </p>
+            </div>
+
+            {submissionStatus && (
+              <div className="rounded-[8px] border border-[#C2D6EA] bg-[#DCEAF8] p-3 space-y-1 text-[13px] text-[#132338]">
+                <p className="font-semibold">
+                  {submissionStatus === 'graded'
+                    ? 'Sudah dinilai oleh guru'
+                    : 'Jawaban terkirim — menunggu penilaian guru'}
+                </p>
+                {teacherScore !== null && (
+                  <p className="font-mono text-[#1B5E9A] font-semibold tabular-nums">
+                    Nilai Guru: {teacherScore}/100
+                  </p>
+                )}
+                {teacherNote.trim() && (
+                  <p className="text-[12px] text-[#455870] leading-relaxed">
+                    Catatan: {teacherNote}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => void onSubmitToTeacher()}
+              className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-[8px] bg-[#1B5E9A] hover:bg-[#2A72B5] disabled:opacity-60 text-white text-[14px] font-semibold transition-colors cursor-pointer min-h-[42px]"
+            >
+              <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>
+                {isSubmitting ? 'Mengirim...' : 'Kirim Jawaban & Refleksi ke Guru'}
+              </span>
+            </button>
+          </article>
+        )}
       </section>
     </div>
   );

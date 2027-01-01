@@ -11,6 +11,7 @@ import {
   PieChart,
   ReceiptText,
   Search,
+  Send,
   Thermometer,
   X,
 } from 'lucide-react';
@@ -50,6 +51,11 @@ interface DetectiveMissionPageProps {
   onUpdateExitTicket: (qId: string, val: string) => void;
   onNavigate: (page: PageId, sectionId?: string) => void;
   onNotify: (msg: string) => void;
+  onSubmitToTeacher?: () => void | Promise<void>;
+  isSubmitting?: boolean;
+  submissionStatus?: 'submitted' | 'graded' | null;
+  teacherScore?: number | null;
+  teacherNote?: string;
 }
 
 const EMPTY_CHECKLIST: Record<InvestigationStepKey, boolean> = {
@@ -346,6 +352,11 @@ export function DetectiveMissionPage({
   onUpdateExitTicket: _onUpdateExitTicket,
   onNavigate,
   onNotify,
+  onSubmitToTeacher,
+  isSubmitting = false,
+  submissionStatus = null,
+  teacherScore = null,
+  teacherNote = '',
 }: DetectiveMissionPageProps) {
   const isP1 = activeMeeting === 1;
   const visibleMissions = MISSIONS.filter((m) => m.meeting === activeMeeting);
@@ -1139,10 +1150,45 @@ export function DetectiveMissionPage({
             </div>
           )}
 
+          {onSubmitToTeacher && (
+            <div className="space-y-2.5 pt-1">
+              {submissionStatus && (
+                <div className="rounded-lg border border-[#C2D6EA] bg-[#DCEAF8] px-3.5 py-2.5 text-xs text-[#132338] space-y-1">
+                  <p className="font-semibold">
+                    {submissionStatus === 'graded'
+                      ? 'Jawaban sudah dinilai oleh guru'
+                      : 'Jawaban sudah terkirim ke guru'}
+                  </p>
+                  {teacherScore !== null && (
+                    <p className="font-dm-mono font-semibold text-[#1B5E9A] tabular-nums">
+                      Nilai Guru: {teacherScore}/100
+                    </p>
+                  )}
+                  {teacherNote.trim() && (
+                    <p className="text-[#455870] leading-relaxed">
+                      Catatan: {teacherNote}
+                    </p>
+                  )}
+                </div>
+              )}
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => void onSubmitToTeacher()}
+                className="w-full py-2.5 px-4 rounded-lg bg-[#1B5E9A] text-white text-sm font-semibold hover:bg-[#2A72B5] disabled:opacity-60 transition-colors cursor-pointer flex items-center justify-center gap-2 min-h-[44px]"
+              >
+                <Send className="w-4 h-4 shrink-0" />
+                <span>
+                  {isSubmitting ? 'Mengirim ke guru...' : 'Kirim Jawaban ke Guru'}
+                </span>
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={handleDownloadMeeting}
-            className="w-full py-2.5 px-4 rounded-lg bg-[#1B5E9A] text-white text-sm font-semibold hover:bg-[#2A72B5] transition-colors cursor-pointer flex items-center justify-center gap-2 min-h-[44px]"
+            className="w-full py-2.5 px-4 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] text-sm font-semibold hover:bg-[#D4E7FA] transition-colors cursor-pointer flex items-center justify-center gap-2 min-h-[44px]"
           >
             <Download className="w-4 h-4 shrink-0" />
             <span>Download Rekap LKPD Pertemuan {activeMeeting} (PDF)</span>

@@ -1,0 +1,261 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (isVerifiedUser() && request.auth.token.email == 'fauzizulfamajid6@student.uns.ac.id') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidClassControl(data) {
+      return data.keys().hasAll(['meeting2Unlocked', 'updatedBy', 'updatedAt'])
+        && data.keys().hasOnly(['meeting2Unlocked', 'updatedBy', 'updatedAt'])
+        && data.meeting2Unlocked is bool
+        && data.updatedBy is string
+        && data.updatedBy.size() >= 1
+        && data.updatedBy.size() <= 128
+        && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPresence(data) {
+      return data.keys().hasAll(['name', 'online', 'currentPage', 'activeMeeting', 'role', 'lastSeen'])
+        && data.keys().hasOnly(['name', 'online', 'currentPage', 'activeMeeting', 'role', 'lastSeen'])
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 60
+        && data.online is bool
+        && data.currentPage is string
+        && data.currentPage in ['home', 'learning', 'exploration', 'mission', 'quiz']
+        && data.activeMeeting is int
+        && data.activeMeeting in [1, 2]
+        && data.role == 'student'
+        && data.lastSeen is timestamp
+        && data.lastSeen == request.time;
+    }
+
+    function isValidReflection(refData) {
+      return refData is map
+        && refData.keys().hasAll(['keyInsight', 'challenge', 'questionForTeacher'])
+        && refData.keys().hasOnly(['keyInsight', 'challenge', 'questionForTeacher'])
+        && refData.keyInsight is string
+        && refData.keyInsight.size() <= 1500
+        && refData.challenge is string
+        && refData.challenge.size() <= 1500
+        && refData.questionForTeacher is string
+        && refData.questionForTeacher.size() <= 1500;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'studentName',
+          'groupName',
+          'groupNumber',
+          'groupMembers',
+          'activeMeeting',
+          'missionAnswers',
+          'exitTicketP1',
+          'exitTicketP2',
+          'reflection',
+          'warmupScore',
+          'warmupTotal',
+          'teacherScore',
+          'teacherNote',
+          'status',
+          'submittedAt',
+          'gradedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentName',
+          'groupName',
+          'groupNumber',
+          'groupMembers',
+          'activeMeeting',
+          'missionAnswers',
+          'exitTicketP1',
+          'exitTicketP2',
+          'reflection',
+          'warmupScore',
+          'warmupTotal',
+          'teacherScore',
+          'teacherNote',
+          'status',
+          'submittedAt',
+          'gradedAt',
+          'updatedAt'
+        ])
+        && data.studentName is string
+        && data.studentName.size() >= 1
+        && data.studentName.size() <= 60
+        && data.groupName is string
+        && data.groupName.size() <= 80
+        && data.groupNumber is string
+        && data.groupNumber.size() <= 30
+        && data.groupMembers is string
+        && data.groupMembers.size() <= 300
+        && data.activeMeeting is int
+        && data.activeMeeting in [1, 2]
+        && data.missionAnswers is map
+        && data.missionAnswers.size() <= 120
+        && data.exitTicketP1 is map
+        && data.exitTicketP1.size() <= 20
+        && data.exitTicketP2 is map
+        && data.exitTicketP2.size() <= 20
+        && isValidReflection(data.reflection)
+        && (data.warmupScore == null || (data.warmupScore is int && data.warmupScore >= 0 && data.warmupScore <= 6))
+        && data.warmupTotal == 6
+        && (data.teacherScore == null || ((data.teacherScore is int || data.teacherScore is float) && data.teacherScore >= 0 && data.teacherScore <= 100))
+        && data.teacherNote is string
+        && data.teacherNote.size() <= 1000
+        && data.status in ['submitted', 'graded']
+        && data.submittedAt is timestamp
+        && (data.gradedAt == null || data.gradedAt is timestamp)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // Shared non-PII class control document (only exact ID 'classControl').
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'classControl';
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'classControl'
+        && isValidClassControl(incoming())
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(settingId)
+        && settingId == 'classControl'
+        && isValidClassControl(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['meeting2Unlocked', 'updatedBy', 'updatedAt'])
+        && isAdmin();
+
+      allow delete: if false;
+    }
+
+    // Admin marker collection (managed only in Firebase Console / backend).
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // Real-time student presence documents.
+    match /presence/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidPresence(incoming());
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidPresence(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'online', 'currentPage', 'activeMeeting', 'role', 'lastSeen']);
+
+      allow delete: if false;
+    }
+
+    // Student submitted answers and teacher grading documents.
+    match /submissions/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidSubmission(incoming())
+        && incoming().status == 'submitted'
+        && incoming().teacherScore == null
+        && incoming().teacherNote == ''
+        && incoming().gradedAt == null
+        && incoming().submittedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidSubmission(incoming())
+        && (
+          (
+            request.auth.uid == userId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentName',
+              'groupName',
+              'groupNumber',
+              'groupMembers',
+              'activeMeeting',
+              'missionAnswers',
+              'exitTicketP1',
+              'exitTicketP2',
+              'reflection',
+              'warmupScore',
+              'warmupTotal',
+              'status',
+              'submittedAt',
+              'updatedAt'
+            ])
+            && incoming().status == 'submitted'
+            && incoming().submittedAt == request.time
+            && incoming().teacherScore == existing().teacherScore
+            && incoming().teacherNote == existing().teacherNote
+            && incoming().gradedAt == existing().gradedAt
+          )
+          ||
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'teacherScore',
+              'teacherNote',
+              'status',
+              'gradedAt',
+              'updatedAt'
+            ])
+            && incoming().status == 'graded'
+            && incoming().gradedAt == request.time
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Read-only startup connectivity check document.
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+  }
+}
