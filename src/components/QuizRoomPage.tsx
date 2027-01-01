@@ -1,16 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
-  ArrowRight,
   Check,
   CheckCircle2,
   Circle,
   Copy,
   ExternalLink,
+  FilePenLine,
   Link2,
+  Lock,
 } from 'lucide-react';
-import { PageId, QuizConfig } from '../types';
+import { PageId, QuizConfig, ReflectionState } from '../types';
 import { getSafeExternalUrl } from '../utils/storage';
-import { MeetingLockedCard } from './MeetingGate';
 
 interface QuizRoomPageProps {
   meeting2Unlocked: boolean;
@@ -18,39 +18,169 @@ interface QuizRoomPageProps {
   onBackToP1: () => void;
   quiz: QuizConfig;
   onUpdateQuiz: (next: QuizConfig) => void;
+  reflection: ReflectionState;
+  onUpdateReflection: (next: ReflectionState) => void;
   onNavigate: (page: PageId, sectionId?: string) => void;
   onNotify: (msg: string) => void;
 }
 
+interface WarmupQuestion {
+  id: string;
+  text: string;
+  options: { value: 'a' | 'b' | 'c' | 'd'; label: string }[];
+  answer: 'a' | 'b' | 'c' | 'd';
+}
+
+const WARMUP_QUESTIONS: WarmupQuestion[] = [
+  {
+    id: 'q1',
+    text: '1. Diagram yang paling tepat untuk menunjukkan perubahan suhu ruangan setiap jam adalah...',
+    options: [
+      { value: 'a', label: 'A. Diagram Lingkaran' },
+      { value: 'b', label: 'B. Diagram Garis' },
+      { value: 'c', label: 'C. Diagram Batang' },
+      { value: 'd', label: 'D. Tabel Frekuensi' },
+    ],
+    answer: 'b',
+  },
+  {
+    id: 'q2',
+    text: '2. Sebanyak 15 dari 60 siswa memilih Basket. Besar sudut pada diagram lingkarannya adalah...',
+    options: [
+      { value: 'a', label: 'A. 90°' },
+      { value: 'b', label: 'B. 60°' },
+      { value: 'c', label: 'C. 75°' },
+      { value: 'd', label: 'D. 120°' },
+    ],
+    answer: 'a',
+  },
+  {
+    id: 'q3',
+    text: '3. Dalam tabel frekuensi, dua ikat turus penuh ditambah 2 garis tunggal (|||| |||| ||) bernilai...',
+    options: [
+      { value: 'a', label: 'A. 10' },
+      { value: 'b', label: 'B. 11' },
+      { value: 'c', label: 'C. 12' },
+      { value: 'd', label: 'D. 14' },
+    ],
+    answer: 'c',
+  },
+  {
+    id: 'q4',
+    text: '4. Untuk membandingkan jumlah peminat dari 5 jenis buah berbeda, diagram paling jelas adalah...',
+    options: [
+      { value: 'a', label: 'A. Diagram Garis' },
+      { value: 'b', label: 'B. Diagram Batang' },
+      { value: 'c', label: 'C. Peta Pikiran' },
+      { value: 'd', label: 'D. Garis Bilangan' },
+    ],
+    answer: 'b',
+  },
+  {
+    id: 'q5',
+    text: '5. Jika 25% dari 40 siswa memilih Seni Tari, ada berapa siswa?',
+    options: [
+      { value: 'a', label: 'A. 8 siswa' },
+      { value: 'b', label: 'B. 10 siswa' },
+      { value: 'c', label: 'C. 12 siswa' },
+      { value: 'd', label: 'D. 15 siswa' },
+    ],
+    answer: 'b',
+  },
+  {
+    id: 'q6',
+    text: '6. Pesan komplain pelanggan dengan nada kecewa di toko online sebaiknya ditangani oleh...',
+    options: [
+      { value: 'a', label: 'A. Chatbot otomatis tanpa pengawasan' },
+      { value: 'b', label: 'B. Balasan template acak' },
+      { value: 'c', label: 'C. Admin manusia langsung dengan empati' },
+      { value: 'd', label: 'D. Diabaikan hingga minggu depan' },
+    ],
+    answer: 'c',
+  },
+];
+
+type ReflectionFieldKey = keyof ReflectionState;
+
+const REFLECTION_PROMPTS: {
+  key: ReflectionFieldKey;
+  pillLabel: string;
+  prefix: string;
+}[] = [
+  {
+    key: 'keyInsight',
+    pillLabel: 'Paling dipahami',
+    prefix: 'Paling dipahami: ',
+  },
+  {
+    key: 'challenge',
+    pillLabel: 'Masih menantang',
+    prefix: 'Masih menantang: ',
+  },
+  {
+    key: 'questionForTeacher',
+    pillLabel: 'Pertanyaan',
+    prefix: 'Pertanyaan untuk guru: ',
+  },
+];
+
 export function QuizRoomPage({
   meeting2Unlocked,
-  onToggleMeeting2Unlock,
-  onBackToP1,
   quiz,
   onUpdateQuiz,
-  onNavigate,
+  reflection,
+  onUpdateReflection,
   onNotify,
 }: QuizRoomPageProps) {
   const [editing, setEditing] = useState(false);
+  const [showReadiness, setShowReadiness] = useState(false);
   const [draftUrl, setDraftUrl] = useState(quiz.url);
   const [draftCode, setDraftCode] = useState(quiz.code);
   const [copiedCode, setCopiedCode] = useState(false);
   const [urlError, setUrlError] = useState('');
 
-  if (!meeting2Unlocked) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8 animate-panel-in">
-        <MeetingLockedCard
-          title="Quiz Room dibuka pada Pertemuan 2"
-          description="Kuis evaluasi akhir di Wayground hanya dapat diakses setelah seluruh materi dan kasus Pertemuan 1 & 2 selesai dipelajari. Saat ini kelas masih berada di Pertemuan 1 (Menyajikan Data)."
-          onBackToP1={onBackToP1}
-          onUnlock={() => onToggleMeeting2Unlock(true)}
-        />
-      </div>
-    );
-  }
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
+  const [submittedScore, setSubmittedScore] = useState<number>(0);
+  const [warmupFeedback, setWarmupFeedback] = useState('');
+
+  const [activePrompt, setActivePrompt] = useState<ReflectionFieldKey>('keyInsight');
+  const [reflStatus, setReflStatus] = useState('');
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const safeQuizUrl = getSafeExternalUrl(quiz.url);
+  const totalQuestions = WARMUP_QUESTIONS.length;
+
+  const handleCheckWarmup = () => {
+    let score = 0;
+    let answered = 0;
+    WARMUP_QUESTIONS.forEach((q) => {
+      const picked = selectedAnswers[q.id];
+      if (picked) {
+        answered += 1;
+        if (picked === q.answer) score += 1;
+      }
+    });
+    setSubmittedScore(score);
+    if (answered < totalQuestions) {
+      setWarmupFeedback(
+        `Baru ${answered} dari ${totalQuestions} soal terjawab. Lengkapi semua ya!`
+      );
+    } else if (score === totalQuestions) {
+      setWarmupFeedback(
+        'Sempurna (6/6)! Kamu siap menghadapi Wayground Pertemuan 2.'
+      );
+    } else {
+      setWarmupFeedback(
+        `Skor kamu ${score}/${totalQuestions}. Coba periksa lagi soal yang belum tepat!`
+      );
+    }
+  };
+
+  const handleResetWarmup = () => {
+    setSelectedAnswers({});
+    setSubmittedScore(0);
+    setWarmupFeedback('');
+  };
 
   const handleSaveConfig = (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +220,37 @@ export function QuizRoomPage({
     });
   };
 
+  const handleSelectPrompt = (item: (typeof REFLECTION_PROMPTS)[number]) => {
+    setActivePrompt(item.key);
+    setReflStatus('');
+    if (!reflection[item.key].trim()) {
+      onUpdateReflection({
+        ...reflection,
+        [item.key]: item.prefix,
+      });
+    }
+    window.requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  };
+
+  const handleCopyReflection = async () => {
+    const text = reflection[activePrompt].trim();
+    if (!text) {
+      setReflStatus('Tulis catatan refleksimu dulu ya.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setReflStatus('Catatan refleksi tersalin!');
+    } catch {
+      setReflStatus('Catatan siap disalin manual.');
+    }
+  };
+
+  const activePromptConfig =
+    REFLECTION_PROMPTS.find((p) => p.key === activePrompt) || REFLECTION_PROMPTS[0];
+
   const readinessItems: {
     key: keyof QuizConfig['readinessChecks'];
     label: string;
@@ -115,233 +276,380 @@ export function QuizRoomPage({
   const allReady = Object.values(quiz.readinessChecks).every(Boolean);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-10 animate-panel-in">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-slate-200 pb-6">
-        <div>
-          <p className="text-xs font-medium text-amber-700">
-            Pertemuan 2 · Evaluasi Individu
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">
-            Quiz Room
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-2 max-w-2xl">
-            Uji kemampuan menyajikan dan menafsirkan data secara mandiri melalui kuis interaktif di Wayground.
-          </p>
+    <div className="animate-panel-in max-w-md mx-auto bg-[#EAF3FC]">
+      {/* Zona 1: Header */}
+      <section className="bg-math-dots py-6 px-4 border-b border-[#C2D6EA] flex flex-col gap-2">
+        <div className="flex items-center justify-between">
+          <span className="px-3 py-1 rounded-full bg-white text-[#1B5E9A] font-semibold text-[12px] leading-[16px] tracking-[0.25px] border border-[#C2D6EA]">
+            Wayground &amp; Refleksi
+          </span>
+          <span
+            className="w-7 h-7 rounded-full bg-[#D4E7FA] text-[#1B5E9A] font-mono text-[13px] leading-[18px] font-medium inline-flex items-center justify-center"
+            aria-hidden="true"
+          >
+            &#9733;
+          </span>
         </div>
+        <h1 className="font-display text-[30px] leading-[36px] tracking-[-0.5px] font-bold text-[#132338] text-balance">
+          Quiz Room &amp; Refleksi
+        </h1>
+        <p className="text-[14px] leading-[22px] text-[#455870] text-pretty">
+          Kuis resmi dibuka guru di Pertemuan 2. Sambil menunggu, kerjakan 6 soal pemanasan dan tulis refleksi belajarmu!
+        </p>
+      </section>
 
-        <button
-          type="button"
-          onClick={() => {
-            setDraftUrl(quiz.url);
-            setDraftCode(quiz.code);
-            setUrlError('');
-            setEditing((prev) => !prev);
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors self-start whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
-        >
-          <Link2 className="w-4 h-4 text-amber-700" />
-          <span>{editing ? 'Tutup pengaturan' : 'Ubah tautan Wayground'}</span>
-        </button>
-      </div>
-
-      {/* Teacher Configuration Form */}
-      {editing && (
-        <form
-          onSubmit={handleSaveConfig}
-          className="bg-white border border-slate-200 rounded-xl p-6 space-y-4 animate-panel-in"
-        >
-          <div>
-            <h2 className="font-display text-base font-semibold text-slate-900">
-              Atur tautan &amp; kode sesi Wayground
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Guru dapat langsung mengganti URL kuis sesuai sesi kelas.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <label className="md:col-span-2 block">
-              <span className="text-xs font-semibold text-slate-700">
-                Tautan kuis Wayground
-              </span>
-              <input
-                type="text"
-                value={draftUrl}
-                onChange={(e) => {
-                  setDraftUrl(e.target.value);
-                  if (urlError) setUrlError('');
-                }}
-                placeholder="https://wayground.com/join/..."
-                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-              />
-            </label>
-            <label className="block">
-              <span className="text-xs font-semibold text-slate-700">
-                Kode sesi (opsional)
-              </span>
-              <input
-                type="text"
-                value={draftCode}
-                onChange={(e) => setDraftCode(e.target.value)}
-                className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-              />
-            </label>
-          </div>
-          {urlError && <p className="text-xs font-medium text-red-700">{urlError}</p>}
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setEditing(false)}
-              className="px-4 py-2 text-xs font-semibold text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              className="px-5 py-2 text-xs font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 cursor-pointer"
-            >
-              Simpan pengaturan
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Main Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 bg-slate-900 text-white rounded-xl p-6 sm:p-8 space-y-6 detective-grid">
-          <div>
-            <p className="text-xs font-medium text-amber-400">
-              Evaluasi Akhir · Wayground
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight mt-1">
-              Masuk ke kuis Wayground
-            </h2>
-            <p className="text-sm text-slate-300 mt-2 leading-relaxed max-w-xl">
-              Gunakan nama lengkap sesuai presensi kelas VIII agar hasil evaluasimu tercatat dengan tepat.
-            </p>
-          </div>
-
-          <div className="border-t border-b border-slate-800 py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <p className="text-xs text-slate-400">Kode sesi kuis</p>
-              <p className="font-mono text-2xl font-semibold tabular-nums text-white mt-1">
-                {quiz.code.trim() ? quiz.code.trim() : 'Masukkan di Wayground'}
+      {/* Zona 2: Status Wayground + Pemanasan + Refleksi */}
+      <section className="py-6 px-4 flex flex-col gap-4">
+        {/* Wayground (Pertemuan 2) card */}
+        <article className="bg-white border border-[#C2D6EA] rounded-[12px] p-4 flex flex-col gap-3">
+          <div className="flex items-center gap-4">
+            <span className="w-10 h-10 rounded-[8px] bg-[#D4E7FA] text-[#1B5E9A] inline-flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <div className="flex flex-col gap-0.5 flex-1 min-w-0">
+              <h2 className="text-[16px] leading-[24px] font-bold text-[#132338]">
+                Wayground (Pertemuan 2)
+              </h2>
+              <p className="text-[14px] leading-[22px] text-[#455870]">
+                {meeting2Unlocked ? (
+                  <>Akses kuis resmi Wayground sudah dibuka untuk kelas VIII.</>
+                ) : (
+                  <>
+                    Menunggu akses guru setelah <em>Menafsirkan Data</em>.
+                  </>
+                )}
               </p>
             </div>
-            {quiz.code.trim() && (
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-slate-800 border border-slate-700 rounded-lg hover:bg-slate-700 transition-colors self-start sm:self-auto whitespace-nowrap shrink-0 cursor-pointer min-h-[38px]"
-              >
-                {copiedCode ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-                <span>{copiedCode ? 'Tersalin' : 'Salin kode'}</span>
-              </button>
-            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            {safeQuizUrl && (
-              <a
-                href={safeQuizUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+          {meeting2Unlocked && (
+            <div className="pt-3 border-t border-[#CFE2F5] flex flex-col gap-2.5">
+              {quiz.code.trim() && (
+                <div className="flex items-center justify-between gap-2 bg-[#DCEAF8] border border-[#C2D6EA] rounded-[8px] px-3 py-2">
+                  <div>
+                    <span className="block text-[11px] font-semibold text-[#455870]">
+                      Kode sesi
+                    </span>
+                    <span className="font-mono text-[15px] font-semibold tabular-nums text-[#132338]">
+                      {quiz.code.trim()}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyCode}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] bg-white border border-[#C2D6EA] text-[12px] font-semibold text-[#1B5E9A] cursor-pointer"
+                  >
+                    {copiedCode ? (
+                      <Check className="w-3.5 h-3.5" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                    <span>{copiedCode ? 'Tersalin' : 'Salin'}</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                {safeQuizUrl && (
+                  <a
+                    href={safeQuizUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-[8px] bg-[#1B5E9A] hover:bg-[#2A72B5] text-white text-[14px] font-semibold"
+                  >
+                    <span>Buka Kuis Wayground</span>
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftUrl(quiz.url);
+                    setDraftCode(quiz.code);
+                    setUrlError('');
+                    setEditing((prev) => !prev);
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-2.5 rounded-[8px] bg-[#DCEAF8] border border-[#C2D6EA] text-[12px] font-semibold text-[#132338] cursor-pointer"
+                >
+                  <Link2 className="w-3.5 h-3.5 text-[#1B5E9A]" />
+                  <span>{editing ? 'Tutup' : 'Tautan'}</span>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowReadiness((prev) => !prev)}
+                className="self-start text-[12px] font-semibold text-[#1B5E9A] cursor-pointer"
               >
-                <span>Buka Kuis di Wayground</span>
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            )}
-            <span className="text-xs text-slate-400">
-              Terbuka di tab baru · tautan siap diganti guru
+                {showReadiness
+                  ? 'Sembunyikan cek kesiapan'
+                  : 'Lihat cek kesiapan sebelum kuis'}
+              </button>
+
+              {showReadiness && (
+                <div className="border border-[#C2D6EA] rounded-[8px] overflow-hidden">
+                  <div className="px-3 py-2 bg-[#DCEAF8] border-b border-[#C2D6EA] text-[12px] text-[#455870]">
+                    {allReady
+                      ? 'Semua persiapan sudah lengkap. Selamat mengerjakan!'
+                      : 'Centang tahap yang sudah selesai kamu kerjakan.'}
+                  </div>
+                  <ul className="divide-y divide-[#CFE2F5]">
+                    {readinessItems.map((item) => {
+                      const checked = quiz.readinessChecks[item.key];
+                      return (
+                        <li key={item.key}>
+                          <button
+                            type="button"
+                            onClick={() => toggleCheck(item.key)}
+                            className="w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-[#EAF3FC] cursor-pointer"
+                          >
+                            <span className="mt-0.5 shrink-0">
+                              {checked ? (
+                                <CheckCircle2 className="w-4 h-4 text-[#1B5E9A]" />
+                              ) : (
+                                <Circle className="w-4 h-4 text-[#B5D0EB]" />
+                              )}
+                            </span>
+                            <span>
+                              <span className="block text-[12px] font-semibold text-[#132338]">
+                                {item.label}
+                              </span>
+                              <span className="block text-[11px] text-[#455870]">
+                                {item.detail}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+
+              {editing && (
+                <form
+                  onSubmit={handleSaveConfig}
+                  className="pt-2 border-t border-[#CFE2F5] flex flex-col gap-2.5"
+                >
+                  <label className="block">
+                    <span className="text-[12px] font-semibold text-[#455870]">
+                      Tautan kuis Wayground
+                    </span>
+                    <input
+                      type="text"
+                      value={draftUrl}
+                      onChange={(e) => {
+                        setDraftUrl(e.target.value);
+                        if (urlError) setUrlError('');
+                      }}
+                      placeholder="https://wayground.com/join/..."
+                      className="mt-1 w-full rounded-[8px] border border-[#C2D6EA] bg-[#DCEAF8] px-3 py-2 text-[14px] text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-[12px] font-semibold text-[#455870]">
+                      Kode sesi (opsional)
+                    </span>
+                    <input
+                      type="text"
+                      value={draftCode}
+                      onChange={(e) => setDraftCode(e.target.value)}
+                      className="mt-1 w-full rounded-[8px] border border-[#C2D6EA] bg-[#DCEAF8] px-3 py-2 text-[14px] font-mono tabular-nums text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none"
+                    />
+                  </label>
+                  {urlError && (
+                    <p className="text-[12px] font-semibold text-[#BA1A1A]">
+                      {urlError}
+                    </p>
+                  )}
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditing(false)}
+                      className="px-3 py-1.5 rounded-[8px] bg-[#DCEAF8] border border-[#C2D6EA] text-[12px] font-semibold text-[#132338] cursor-pointer"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-1.5 rounded-[8px] bg-[#1B5E9A] text-white text-[12px] font-semibold cursor-pointer"
+                    >
+                      Simpan
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          )}
+        </article>
+
+        {/* Latihan Pemanasan (6 Soal, 4 Pilihan) */}
+        <article className="bg-white border border-[#C2D6EA] rounded-[12px] p-4 flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-[20px] leading-[28px] tracking-[-0.1px] font-bold text-[#132338]">
+                Latihan Pemanasan
+              </h2>
+              <p className="text-[12px] leading-[16px] text-[#455870]">
+                6 soal pilihan ganda (A–D)
+              </p>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-[#D4E7FA] text-[#1B5E9A] font-mono text-[12px] leading-[16px] font-semibold tabular-nums shrink-0">
+              Skor: {submittedScore}/{totalQuestions}
             </span>
           </div>
 
-          <div className="pt-4 border-t border-slate-800">
-            <h3 className="text-sm font-semibold text-white mb-3">
-              Instruksi singkat
-            </h3>
-            <ol className="space-y-2 text-sm text-slate-300 list-decimal list-inside leading-relaxed">
-              <li>Pastikan koneksi internet perangkatmu stabil.</li>
-              <li>Salin kode sesi jika dibagikan guru, lalu tekan tombol buka kuis.</li>
-              <li>Tulis nama lengkap dan kelas sebelum mulai mengerjakan.</li>
-              <li>Kerjakan secara jujur dan mandiri, lalu isi catatan refleksi.</li>
-            </ol>
-          </div>
-        </div>
-
-        <aside className="lg:col-span-5 space-y-5">
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200">
-              <h3 className="font-display text-lg font-semibold text-slate-900">
-                Cek kesiapan sebelum kuis
-              </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                {allReady
-                  ? 'Semua persiapan sudah lengkap. Selamat mengerjakan!'
-                  : 'Centang tahap yang sudah selesai kamu kerjakan.'}
+          {WARMUP_QUESTIONS.map((q) => (
+            <div
+              key={q.id}
+              role="group"
+              aria-labelledby={`${q.id}-label`}
+              className="p-3 rounded-[8px] bg-[#DCEAF8] border border-[#C2D6EA] flex flex-col gap-2"
+            >
+              <p
+                id={`${q.id}-label`}
+                className="text-[14px] leading-[20px] tracking-[0.1px] font-semibold text-[#132338]"
+              >
+                {q.text}
               </p>
+              {q.options.map((opt) => (
+                <label
+                  key={opt.value}
+                  className="flex items-center gap-2 text-[14px] leading-[22px] text-[#132338] cursor-pointer"
+                >
+                  <input
+                    type="radio"
+                    name={q.id}
+                    value={opt.value}
+                    checked={selectedAnswers[q.id] === opt.value}
+                    onChange={() =>
+                      setSelectedAnswers((prev) => ({
+                        ...prev,
+                        [q.id]: opt.value,
+                      }))
+                    }
+                    className="w-4 h-4 accent-[#1B5E9A] shrink-0 cursor-pointer"
+                  />
+                  <span>{opt.label}</span>
+                </label>
+              ))}
             </div>
-            <ul className="divide-y divide-slate-200">
-              {readinessItems.map((item) => {
-                const checked = quiz.readinessChecks[item.key];
-                return (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      onClick={() => toggleCheck(item.key)}
-                      className="w-full text-left px-6 py-4 flex items-start gap-3.5 hover:bg-slate-50 transition-colors cursor-pointer"
-                    >
-                      <span className="mt-0.5 shrink-0">
-                        {checked ? (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                        ) : (
-                          <Circle className="w-5 h-5 text-slate-300" />
-                        )}
-                      </span>
-                      <span>
-                        <span
-                          className={`block text-sm font-semibold ${
-                            checked ? 'text-emerald-800' : 'text-slate-900'
-                          }`}
-                        >
-                          {item.label}
-                        </span>
-                        <span className="block text-xs text-slate-600 mt-0.5">
-                          {item.detail}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+          ))}
 
-          <div className="bg-white border border-slate-200 rounded-xl p-6 flex items-center justify-between gap-4">
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">
-                Sudah selesai kuis?
-              </h3>
-              <p className="text-xs text-slate-600 mt-1">
-                Isi catatan refleksi singkat di halaman Home.
-              </p>
-            </div>
+          <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => onNavigate('home', 'refleksi')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-900 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[38px]"
+              onClick={handleCheckWarmup}
+              className="flex-1 py-2.5 rounded-[8px] bg-[#1B5E9A] hover:bg-[#2A72B5] text-white text-[14px] leading-[20px] tracking-[0.1px] font-semibold transition-colors cursor-pointer"
             >
-              <span>Refleksi</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              Cek Skor Pemanasan
+            </button>
+            <button
+              type="button"
+              onClick={handleResetWarmup}
+              className="px-3.5 py-2.5 rounded-[8px] bg-[#DCEAF8] hover:bg-[#D4E7FA] text-[#132338] border border-[#C2D6EA] text-[14px] leading-[20px] tracking-[0.1px] font-semibold transition-colors cursor-pointer"
+            >
+              Ulangi
             </button>
           </div>
-        </aside>
-      </div>
+          {warmupFeedback && (
+            <span
+              className="text-[12px] leading-[16px] tracking-[0.25px] font-semibold text-[#1B5E9A]"
+              role="status"
+            >
+              {warmupFeedback}
+            </span>
+          )}
+        </article>
+
+        {/* Catatan Refleksi */}
+        <article
+          id="refleksi"
+          className="bg-white border border-[#C2D6EA] rounded-[12px] p-4 flex flex-col gap-2.5 scroll-mt-20"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="w-8 h-8 rounded-[8px] bg-[#D4E7FA] text-[#1B5E9A] inline-flex items-center justify-center shrink-0">
+                <FilePenLine className="w-4 h-4" aria-hidden="true" />
+              </span>
+              <h2 className="font-display text-[20px] leading-[28px] tracking-[-0.1px] font-bold text-[#132338]">
+                Catatan Refleksi
+              </h2>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-[#DCEAF8] text-[#455870] text-[12px] leading-[16px] font-semibold border border-[#C2D6EA] shrink-0">
+              Tersimpan otomatis
+            </span>
+          </div>
+
+          <p className="text-[14px] leading-[22px] text-[#455870]">
+            Pilih topik pemantik lalu catat pemahamanmu sebelum kuis resmi dimulai.
+          </p>
+
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="group"
+            aria-label="Pemantik refleksi"
+          >
+            {REFLECTION_PROMPTS.map((item) => {
+              const isSelected = activePrompt === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => handleSelectPrompt(item)}
+                  className={`px-3 py-1 rounded-full text-[12px] leading-[16px] tracking-[0.25px] font-semibold border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[#1B5E9A] text-white border-[#1B5E9A]'
+                      : 'bg-[#DCEAF8] text-[#132338] border-[#C2D6EA] hover:bg-[#D4E7FA]'
+                  }`}
+                >
+                  {item.pillLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          <label htmlFor="qr-reflection-input" className="sr-only">
+            Catatan refleksi belajar
+          </label>
+          <textarea
+            ref={textareaRef}
+            id="qr-reflection-input"
+            rows={4}
+            value={reflection[activePrompt]}
+            onChange={(e) => {
+              onUpdateReflection({
+                ...reflection,
+                [activePrompt]: e.target.value,
+              });
+              if (reflStatus) setReflStatus('');
+            }}
+            placeholder={
+              activePrompt === 'keyInsight'
+                ? 'Paling dipahami: Aku sekarang paham cara memilih diagram batang dan garis...'
+                : `${activePromptConfig.prefix}Tulis catatan singkatmu di sini...`
+            }
+            className="w-full rounded-[8px] bg-[#DCEAF8] border border-[#C2D6EA] text-[14px] leading-[22px] text-[#132338] p-3 focus:bg-white focus:border-[#1B5E9A] outline-none resize-y"
+          />
+
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="text-[12px] leading-[16px] tracking-[0.25px] font-semibold text-[#1B5E9A]"
+              role="status"
+            >
+              {reflStatus}
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyReflection}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-[#D4E7FA] hover:bg-[#C2D9F0] text-[#1B5E9A] text-[14px] leading-[20px] tracking-[0.1px] font-semibold transition-colors cursor-pointer"
+            >
+              <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Salin Catatan</span>
+            </button>
+          </div>
+        </article>
+      </section>
     </div>
   );
 }

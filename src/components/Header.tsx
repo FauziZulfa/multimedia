@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { BarChart3, Menu, X } from 'lucide-react';
 import { PageId } from '../types';
 
 interface HeaderProps {
@@ -25,21 +25,26 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-900 text-slate-100 border-b border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single text element wordmark */}
+    <header className="sticky top-0 z-40 bg-white border-b border-[#C2D6EA]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+        {/* Zone 1: Brand badge + wordmark matching Detective Mission prototype */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0 cursor-pointer hover:text-amber-400 transition-colors"
+          className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer group"
         >
-          SINAU PRABHA
+          <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#1B5E9A] text-white group-hover:bg-[#2A72B5] transition-colors">
+            <BarChart3 className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <span className="font-display text-base sm:text-lg font-bold tracking-tight text-[#132338] group-hover:text-[#1B5E9A] transition-colors">
+            SINAU PRABHA
+          </span>
         </button>
 
         {/* Zone 2: 5 concise single-line navigation links */}
         <nav
           aria-label="Navigasi utama"
-          className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-300"
+          className="hidden lg:flex items-center gap-1.5 text-sm font-semibold"
         >
           {NAV_ITEMS.map((item) => {
             const isActive = activePage === item.id;
@@ -48,31 +53,25 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
                 key={item.id}
                 type="button"
                 onClick={() => handleNav(item.id)}
-                className={`relative py-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`px-3.5 py-2 rounded-lg whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isActive
-                    ? 'text-amber-400 font-semibold'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-[#D4E7FA] text-[#1B5E9A]'
+                    : 'text-[#455870] hover:bg-[#EAF3FC] hover:text-[#132338]'
                 }`}
                 aria-current={isActive ? 'page' : undefined}
               >
                 {item.label}
-                {isActive && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-[21px] h-0.5 bg-amber-400"
-                  />
-                )}
               </button>
             );
           })}
         </nav>
 
-        {/* Zone 3: 1 primary action (desktop) + mobile menu toggle */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Primary action + mobile toggle */}
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onOpenGuide}
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[38px]"
+            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-xs font-semibold text-white bg-[#1B5E9A] rounded-lg hover:bg-[#2A72B5] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[38px]"
           >
             Alur Belajar
           </button>
@@ -80,7 +79,7 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-slate-700 text-slate-100 hover:bg-slate-800 transition-colors cursor-pointer"
+            className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#C2D6EA] bg-[#EAF3FC] text-[#132338] hover:bg-[#D4E7FA] transition-colors cursor-pointer"
             aria-label={mobileOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
             aria-expanded={mobileOpen}
           >
@@ -91,7 +90,7 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
 
       {/* Mobile navigation drawer */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-slate-800 bg-slate-900 animate-panel-in">
+        <div className="lg:hidden border-t border-[#C2D6EA] bg-white animate-panel-in">
           <nav
             aria-label="Navigasi seluler"
             className="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-1"
@@ -103,10 +102,10 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.id)}
-                  className={`w-full text-left px-3 py-3 rounded-lg text-sm font-medium transition-colors cursor-pointer min-h-[44px] ${
+                  className={`w-full text-left px-3 py-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer min-h-[44px] ${
                     isActive
-                      ? 'bg-slate-800 text-amber-400 font-semibold'
-                      : 'text-slate-200 hover:bg-slate-800/70'
+                      ? 'bg-[#D4E7FA] text-[#1B5E9A]'
+                      : 'text-[#455870] hover:bg-[#EAF3FC] hover:text-[#132338]'
                   }`}
                   aria-current={isActive ? 'page' : undefined}
                 >
@@ -114,14 +113,14 @@ export function Header({ activePage, onNavigate, onOpenGuide }: HeaderProps) {
                 </button>
               );
             })}
-            <div className="pt-2 mt-1 border-t border-slate-800 sm:hidden">
+            <div className="pt-2 mt-1 border-t border-[#C2D6EA] sm:hidden">
               <button
                 type="button"
                 onClick={() => {
                   setMobileOpen(false);
                   onOpenGuide();
                 }}
-                className="w-full py-3 px-4 text-sm font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 transition-colors cursor-pointer min-h-[44px]"
+                className="w-full py-3 px-4 text-sm font-semibold text-white bg-[#1B5E9A] rounded-lg hover:bg-[#2A72B5] transition-colors cursor-pointer min-h-[44px]"
               >
                 Alur Belajar
               </button>

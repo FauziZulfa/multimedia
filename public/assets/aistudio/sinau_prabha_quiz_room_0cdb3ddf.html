@@ -1,0 +1,403 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SINAU PRABHA — Quiz Room</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B5E9A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#2A72B5',
+        'on-primary-container': '#F0F7FF',
+        'primary-tint': '#D4E7FA',
+        'secondary': '#3A5673',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D4E7FA',
+        'on-secondary-container': '#132338',
+        'secondary-tint': '#E1EEFA',
+        'tertiary': '#2B4C6F',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#DCEAF8',
+        'on-tertiary-container': '#132338',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#EAF3FC',
+        'on-background': '#132338',
+        'surface': '#EAF3FC',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#DCEAF8',
+        'surface-container': '#CFE2F5',
+        'surface-container-high': '#C2D9F0',
+        'surface-container-highest': '#B5D0EB',
+        'on-surface': '#132338',
+        'surface-variant': '#DCEAF8',
+        'on-surface-variant': '#455870',
+        'outline': '#586D85',
+        'outline-variant': '#C2D6EA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .bg-math-dots {
+      background-image: radial-gradient(#C2D9F0 1.25px, transparent 1.25px);
+      background-size: 16px 16px;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Mobile Header -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+        <a href="../sinau-prabha-mission-hub/SinauPrabhaMissionHub.html" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">query_stats</span>
+          </span>
+          <span class="font-headline text-title-md text-on-surface tracking-tight" data-design-text-token="title-md">SINAU PRABHA</span>
+        </a>
+        <span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface font-label text-label-sm border border-outline-variant" data-design-text-token="label-sm">
+          Evaluasi P2
+        </span>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1 pb-24">
+      <!-- Zona 1: Header -->
+      <section class="bg-math-dots py-gutter-lg px-gutter-md border-b border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full bg-surface-container-lowest text-primary font-label text-label-sm border border-outline-variant" data-design-text-token="label-sm">
+            Wayground &amp; Refleksi
+          </span>
+          <span class="w-7 h-7 rounded-full bg-primary-tint text-primary font-mono text-mono-md inline-flex items-center justify-center" aria-hidden="true">★</span>
+        </div>
+        <h1 class="font-display text-display-lg-mobile text-on-surface text-balance" data-design-text-token="display-lg-mobile">
+          Quiz Room &amp; Refleksi
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Kuis resmi dibuka guru di Pertemuan 2. Sambil menunggu, kerjakan 6 soal pemanasan dan tulis refleksi belajarmu!
+        </p>
+      </section>
+
+      <!-- Zona 2: Status Wayground + Pemanasan + Refleksi -->
+      <section class="py-gutter-lg px-gutter-md flex flex-col gap-gutter-md">
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex items-center gap-gutter-md">
+          <span class="w-10 h-10 rounded bg-primary-tint text-primary inline-flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock_clock</span>
+          </span>
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Wayground (Pertemuan 2)</h2>
+            <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Menunggu akses guru setelah <em>Menafsirkan Data</em>.</p>
+          </div>
+        </article>
+
+        <!-- Latihan Pemanasan (6 Soal, 4 Pilihan) -->
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Latihan Pemanasan</h2>
+              <p class="font-body text-label-sm text-on-surface-variant">6 soal pilihan ganda (A–D)</p>
+            </div>
+            <span id="qr-score-badge" class="px-2.5 py-1 rounded-full bg-primary-tint text-primary font-mono text-label-sm tabular-nums shrink-0">Skor: 0/6</span>
+          </div>
+
+          <div role="group" aria-labelledby="q1-label" class="p-3 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-2">
+            <p id="q1-label" class="font-label text-label-lg text-on-surface">1. Diagram yang paling tepat untuk menunjukkan perubahan suhu ruangan setiap jam adalah...</p>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q1" value="a" class="text-primary"> A. Diagram Lingkaran</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q1" value="b" class="text-primary"> B. Diagram Garis</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q1" value="c" class="text-primary"> C. Diagram Batang</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q1" value="d" class="text-primary"> D. Tabel Frekuensi</label>
+          </div>
+
+          <div role="group" aria-labelledby="q2-label" class="p-3 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-2">
+            <p id="q2-label" class="font-label text-label-lg text-on-surface">2. Sebanyak 15 dari 60 siswa memilih Basket. Besar sudut pada diagram lingkarannya adalah...</p>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q2" value="a" class="text-primary"> A. 90°</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q2" value="b" class="text-primary"> B. 60°</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q2" value="c" class="text-primary"> C. 75°</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q2" value="d" class="text-primary"> D. 120°</label>
+          </div>
+
+          <div role="group" aria-labelledby="q3-label" class="p-3 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-2">
+            <p id="q3-label" class="font-label text-label-lg text-on-surface">3. Dalam tabel frekuensi, dua ikat turus penuh ditambah 2 garis tunggal (|||| |||| ||) bernilai...</p>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q3" value="a" class="text-primary"> A. 10</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q3" value="b" class="text-primary"> B. 11</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q3" value="c" class="text-primary"> C. 12</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q3" value="d" class="text-primary"> D. 14</label>
+          </div>
+
+          <div role="group" aria-labelledby="q4-label" class="p-3 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-2">
+            <p id="q4-label" class="font-label text-label-lg text-on-surface">4. Untuk membandingkan jumlah peminat dari 5 jenis buah berbeda, diagram paling jelas adalah...</p>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q4" value="a" class="text-primary"> A. Diagram Garis</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q4" value="b" class="text-primary"> B. Diagram Batang</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q4" value="c" class="text-primary"> C. Peta Pikiran</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q4" value="d" class="text-primary"> D. Garis Bilangan</label>
+          </div>
+
+          <div role="group" aria-labelledby="q5-label" class="p-3 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-2">
+            <p id="q5-label" class="font-label text-label-lg text-on-surface text-balance">5. Jika 25% dari 40 siswa memilih Seni Tari, ada berapa siswa?</p>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q5" value="a" class="text-primary"> A. 8 siswa</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q5" value="b" class="text-primary"> B. 10 siswa</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q5" value="c" class="text-primary"> C. 12 siswa</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q5" value="d" class="text-primary"> D. 15 siswa</label>
+          </div>
+
+          <div role="group" aria-labelledby="q6-label" class="p-3 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-2">
+            <p id="q6-label" class="font-label text-label-lg text-on-surface">6. Pesan komplain pelanggan dengan nada kecewa di toko online sebaiknya ditangani oleh...</p>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q6" value="a" class="text-primary"> A. Chatbot otomatis tanpa pengawasan</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q6" value="b" class="text-primary"> B. Balasan template acak</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q6" value="c" class="text-primary"> C. Admin manusia langsung dengan empati</label>
+            <label class="flex items-center gap-2 text-body-md cursor-pointer"><input type="radio" name="q6" value="d" class="text-primary"> D. Diabaikan hingga minggu depan</label>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="button" id="qr-submit-btn" class="flex-1 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg">Cek Skor Pemanasan</button>
+            <button type="button" id="qr-reset-btn" class="px-3.5 py-2.5 rounded bg-surface-container-low text-on-surface border border-outline-variant font-label text-label-lg">Ulangi</button>
+          </div>
+          <span id="qr-feedback" class="font-label text-label-sm text-primary" role="status"></span>
+        </article>
+
+        <!-- Catatan Refleksi -->
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded bg-primary-tint text-primary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_note</span>
+              </span>
+              <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Catatan Refleksi</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm border border-outline-variant">Tersimpan otomatis</span>
+          </div>
+
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Pilih topik pemantik lalu catat pemahamanmu sebelum kuis resmi dimulai.
+          </p>
+
+          <div class="flex flex-wrap gap-1.5" role="group" aria-label="Pemantik refleksi">
+            <button type="button" data-refl-prompt="Paling dipahami: " class="refl-pill px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-sm border border-primary">Paling dipahami</button>
+            <button type="button" data-refl-prompt="Masih menantang: " class="refl-pill px-3 py-1 rounded-full bg-surface-container-low text-on-surface font-label text-label-sm border border-outline-variant">Masih menantang</button>
+            <button type="button" data-refl-prompt="Pertanyaan untuk guru: " class="refl-pill px-3 py-1 rounded-full bg-surface-container-low text-on-surface font-label text-label-sm border border-outline-variant">Pertanyaan</button>
+          </div>
+
+          <label for="qr-reflection-input" class="sr-only">Catatan refleksi belajar</label>
+          <textarea id="qr-reflection-input" rows="4" class="w-full rounded bg-surface-container-low border border-outline-variant text-body-md text-on-surface p-3 focus:border-primary focus:ring-primary" placeholder="Paling dipahami: Aku sekarang paham cara memilih diagram batang dan garis..."></textarea>
+
+          <div class="flex items-center justify-between gap-2">
+            <span id="qr-refl-status" class="font-label text-label-sm text-primary" role="status"></span>
+            <button type="button" id="qr-copy-refl" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-primary-tint text-primary font-label text-label-lg">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">content_copy</span>
+              Salin Catatan
+            </button>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav aria-label="Navigasi bawah HP" class="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto bg-surface-container-lowest border-t border-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+      <a href="../sinau-prabha-mission-hub/SinauPrabhaMissionHub.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../sinau-prabha-learning-room/SinauPrabhaLearningRoom.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_circle</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Materi</span>
+      </a>
+      <a href="../sinau-prabha-data-exploration/SinauPrabhaDataExploration.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lab</span>
+      </a>
+      <a href="../sinau-prabha-detective-mission/SinauPrabhaDetectiveMission.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">search_insights</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Misi</span>
+      </a>
+      <a href="../sinau-prabha-quiz-room/SinauPrabhaQuizRoom.html" aria-current="page" class="flex flex-col items-center justify-center py-1 rounded bg-primary-tint text-primary">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Kuis</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const answers = { q1: 'b', q2: 'a', q3: 'c', q4: 'b', q5: 'b', q6: 'c' };
+      const total = Object.keys(answers).length;
+      const btn = document.getElementById('qr-submit-btn');
+      const resetBtn = document.getElementById('qr-reset-btn');
+      const badge = document.getElementById('qr-score-badge');
+      const fb = document.getElementById('qr-feedback');
+
+      if (btn) {
+        btn.addEventListener('click', function () {
+          let score = 0;
+          let answered = 0;
+          Object.keys(answers).forEach(function (q) {
+            const checked = document.querySelector('input[name="' + q + '"]:checked');
+            if (checked) {
+              answered += 1;
+              if (checked.value === answers[q]) score += 1;
+            }
+          });
+          if (badge) badge.textContent = 'Skor: ' + score + '/' + total;
+          if (fb) {
+            if (answered < total) {
+              fb.textContent = 'Baru ' + answered + ' dari ' + total + ' soal terjawab. Lengkapi semua ya!';
+            } else if (score === total) {
+              fb.textContent = 'Sempurna (6/6)! Kamu siap menghadapi Wayground Pertemuan 2.';
+            } else {
+              fb.textContent = 'Skor kamu ' + score + '/' + total + '. Coba periksa lagi soal yang belum tepat!';
+            }
+          }
+        });
+      }
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+          document.querySelectorAll('input[type="radio"]').forEach(function (el) {
+            el.checked = false;
+          });
+          if (badge) badge.textContent = 'Skor: 0/' + total;
+          if (fb) fb.textContent = '';
+        });
+      }
+
+      const reflKey = 'sinau_prabha_reflection_v1';
+      const reflInput = document.getElementById('qr-reflection-input');
+      const reflStatus = document.getElementById('qr-refl-status');
+      const copyBtn = document.getElementById('qr-copy-refl');
+      const pills = document.querySelectorAll('.refl-pill');
+
+      try {
+        const saved = localStorage.getItem(reflKey);
+        if (saved && reflInput) reflInput.value = saved;
+      } catch (e) {}
+
+      if (reflInput) {
+        reflInput.addEventListener('input', function () {
+          try {
+            localStorage.setItem(reflKey, reflInput.value);
+          } catch (e) {}
+        });
+      }
+
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          pills.forEach(function (p) {
+            p.classList.remove('bg-primary', 'text-on-primary', 'border-primary');
+            p.classList.add('bg-surface-container-low', 'text-on-surface', 'border-outline-variant');
+          });
+          pill.classList.remove('bg-surface-container-low', 'text-on-surface', 'border-outline-variant');
+          pill.classList.add('bg-primary', 'text-on-primary', 'border-primary');
+          const prefix = pill.getAttribute('data-refl-prompt') || '';
+          if (reflInput) {
+            reflInput.placeholder = prefix + 'Tulis catatan singkatmu di sini...';
+            if (!reflInput.value.trim()) {
+              reflInput.value = prefix;
+            }
+            reflInput.focus();
+          }
+        });
+      });
+
+      if (copyBtn && reflInput) {
+        copyBtn.addEventListener('click', function () {
+          const text = reflInput.value.trim();
+          if (!text) {
+            if (reflStatus) reflStatus.textContent = 'Tulis catatan refleksimu dulu ya.';
+            return;
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              if (reflStatus) reflStatus.textContent = 'Catatan refleksi tersalin!';
+            }).catch(function () {
+              if (reflStatus) reflStatus.textContent = 'Catatan siap disalin manual.';
+            });
+          } else {
+            if (reflStatus) reflStatus.textContent = 'Catatan siap disalin manual.';
+          }
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

@@ -14,12 +14,12 @@ import {
 } from '../types';
 
 export const PIE_SECTOR_COLORS = [
-  '#1e3a5f', // navy
-  '#d97706', // amber
+  '#1b5e9a', // primary blue
+  '#2a72b5', // lighter primary blue
   '#0f766e', // teal
-  '#475569', // slate
-  '#9f1239', // muted rose
-  '#3730a3', // indigo
+  '#455870', // steel slate
+  '#586d85', // muted blue-slate
+  '#3a5673', // deep slate blue
 ];
 
 function makeId(prefix: string): string {
@@ -464,7 +464,7 @@ export function BarChartBuilder({
             type="button"
             disabled={data.bars.length >= 8}
             onClick={addBar}
-            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-amber-400 rounded-md hover:bg-amber-300 disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#1B5E9A] rounded-md hover:bg-[#2A72B5] disabled:opacity-40 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Tambah Batang</span>
@@ -912,7 +912,7 @@ export function LineChartBuilder({
             onClick={() => onChange({ ...data, connected: !data.connected })}
             className={`px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer ${
               data.connected
-                ? 'bg-slate-900 text-white border-slate-900'
+                ? 'bg-[#1B5E9A] text-white border-[#1B5E9A]'
                 : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
@@ -1012,7 +1012,7 @@ export function LineChartBuilder({
             type="button"
             disabled={colCount >= 12}
             onClick={addColumn}
-            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-amber-400 rounded-md hover:bg-amber-300 disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-[#1B5E9A] rounded-md hover:bg-[#2A72B5] disabled:opacity-40 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Tambah Kolom</span>
@@ -1401,7 +1401,7 @@ export function PieChartBuilder({
             type="button"
             disabled={data.dividers.length >= 5}
             onClick={addDivider}
-            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-slate-900 bg-amber-400 rounded-lg hover:bg-amber-300 disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-white bg-[#1B5E9A] rounded-lg hover:bg-[#2A72B5] disabled:opacity-40 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Tambah Garis Pembagi</span>

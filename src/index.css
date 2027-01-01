@@ -2,16 +2,41 @@
 
 @theme {
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Harmonized Ice-Blue Academic Detective Palette */
+  --color-slate-50: #f4f9fe;
+  --color-slate-100: #eaf3fc;
+  --color-slate-200: #c2d6ea;
+  --color-slate-300: #b5d0eb;
+  --color-slate-400: #586d85;
+  --color-slate-500: #455870;
+  --color-slate-600: #3a5673;
+  --color-slate-700: #2b4c6f;
+  --color-slate-800: #2a72b5;
+  --color-slate-900: #132338;
+  --color-slate-950: #0d1a2a;
+
+  /* Map amber accents cleanly to primary blue & ice tints for cohesive monochrome-blue harmony */
+  --color-amber-50: #f0f7ff;
+  --color-amber-100: #e1eefa;
+  --color-amber-200: #d4e7fa;
+  --color-amber-300: #c2d9f0;
+  --color-amber-400: #1b5e9a;
+  --color-amber-500: #1b5e9a;
+  --color-amber-600: #2a72b5;
+  --color-amber-700: #1b5e9a;
+  --color-amber-800: #1b5e9a;
+  --color-amber-900: #132338;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: #f1f5f9;
-    color: #0f172a;
+    background-color: #eaf3fc;
+    color: #132338;
   }
 
   h1, h2, h3, h4 {
@@ -23,7 +48,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #d97706;
+    outline: 2px solid #1b5e9a;
     outline-offset: 2px;
   }
 }
@@ -32,12 +57,24 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle investigation grid backdrop for hero/case banners */
-.detective-grid {
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-  background-size: 28px 28px;
+/* Dot-grid investigation backdrop matching the Detective Mission design */
+.detective-grid,
+.bg-math-dots {
+  background-color: #eaf3fc;
+  background-image: radial-gradient(#c2d9f0 1.25px, transparent 1.25px);
+  background-size: 16px 16px;
+}
+
+.font-dm-display {
+  font-family: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-dm-body {
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-dm-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 /* Smooth fade/translate entrance honoring reduced motion */

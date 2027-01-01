@@ -1,0 +1,705 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SINAU PRABHA — Detective Mission</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B5E9A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#2A72B5',
+        'on-primary-container': '#F0F7FF',
+        'primary-tint': '#D4E7FA',
+        'secondary': '#3A5673',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D4E7FA',
+        'on-secondary-container': '#132338',
+        'secondary-tint': '#E1EEFA',
+        'tertiary': '#2B4C6F',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#DCEAF8',
+        'on-tertiary-container': '#132338',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#EAF3FC',
+        'on-background': '#132338',
+        'surface': '#EAF3FC',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#DCEAF8',
+        'surface-container': '#CFE2F5',
+        'surface-container-high': '#C2D9F0',
+        'surface-container-highest': '#B5D0EB',
+        'on-surface': '#132338',
+        'surface-variant': '#DCEAF8',
+        'on-surface-variant': '#455870',
+        'outline': '#586D85',
+        'outline-variant': '#C2D6EA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .bg-math-dots {
+      background-image: radial-gradient(#C2D9F0 1.25px, transparent 1.25px);
+      background-size: 16px 16px;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Mobile Header -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+        <a href="../sinau-prabha-mission-hub/SinauPrabhaMissionHub.html" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">query_stats</span>
+          </span>
+          <span class="font-headline text-title-md text-on-surface tracking-tight" data-design-text-token="title-md">SINAU PRABHA</span>
+        </a>
+        <span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface font-mono text-label-sm tabular-nums border border-outline-variant" data-design-text-token="label-sm">
+          <span id="dm-progress-count">0</span>/3 Misi
+        </span>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1 pb-24">
+      <!-- Zona 1: Header Misi & Identitas Kelompok -->
+      <section class="bg-math-dots py-gutter-lg px-gutter-md border-b border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-3 py-1 rounded-full bg-surface-container-lowest text-on-surface font-label text-label-sm border border-outline-variant" data-design-text-token="label-sm">
+            PERTEMUAN 1 · MENYAJIKAN DATA
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-primary-tint text-on-surface font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">
+            Selesai: <span id="dm-hero-done">0</span>/3 misi
+          </span>
+        </div>
+
+        <h1 class="font-display text-display-lg-mobile text-on-surface text-balance" data-design-text-token="display-lg-mobile">
+          Detective Mission
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Satu kesatuan tugas Pertemuan 1 berisi Misi 1, Misi 2, dan Misi 3 (masing-masing 4 tahap).
+        </p>
+
+        <!-- Identitas Kelompok -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md grid grid-cols-1 gap-gutter-sm mt-1">
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Kelompok</span>
+            <input id="dm-group-name" type="text" placeholder="Contoh: Kelompok 3" class="w-full rounded bg-surface-container-low border border-outline-variant px-3 py-2 font-body text-body-md text-on-surface">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Anggota Kelompok</span>
+            <input id="dm-group-members" type="text" placeholder="Tulis nama anggota kelompok..." class="w-full rounded bg-surface-container-low border border-outline-variant px-3 py-2 font-body text-body-md text-on-surface">
+          </label>
+        </div>
+      </section>
+
+      <!-- Zona 2: Pilih Misi dalam Pertemuan 1 -->
+      <section class="py-gutter-lg px-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-sm">
+          <span class="font-label text-label-sm text-on-surface-variant tracking-wide" data-design-text-token="label-sm">
+            PILIH MISI DALAM PERTEMUAN 1
+          </span>
+          <div class="grid grid-cols-3 gap-2 items-stretch" role="tablist" aria-label="Pilih Misi">
+            <button type="button" role="tab" aria-selected="true" data-mission="m1" class="dm-mission-card text-left bg-surface-container-lowest border-2 border-primary rounded-md p-2.5 flex flex-col justify-between gap-1.5">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-1 flex-wrap">
+                  <span class="font-label text-label-sm text-primary" data-design-text-token="label-sm">MISI 1</span>
+                  <span id="badge-m1" class="px-1.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm border border-outline-variant">Belum</span>
+                </div>
+                <span class="font-headline text-label-lg leading-tight text-on-surface" data-design-text-token="label-lg">Tabel frekuensi &amp; batang</span>
+              </div>
+              <span class="font-mono text-label-sm text-on-surface-variant tabular-nums"><span id="check-count-m1">0</span>/4</span>
+            </button>
+
+            <button type="button" role="tab" aria-selected="false" data-mission="m2" class="dm-mission-card text-left bg-surface-container-lowest border border-outline-variant rounded-md p-2.5 flex flex-col justify-between gap-1.5">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-1 flex-wrap">
+                  <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">MISI 2</span>
+                  <span id="badge-m2" class="px-1.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm border border-outline-variant">Belum</span>
+                </div>
+                <span class="font-headline text-label-lg leading-tight text-on-surface" data-design-text-token="label-lg">Diagram garis</span>
+              </div>
+              <span class="font-mono text-label-sm text-on-surface-variant tabular-nums"><span id="check-count-m2">0</span>/4</span>
+            </button>
+
+            <button type="button" role="tab" aria-selected="false" data-mission="m3" class="dm-mission-card text-left bg-surface-container-lowest border border-outline-variant rounded-md p-2.5 flex flex-col justify-between gap-1.5">
+              <div class="flex flex-col gap-1">
+                <div class="flex items-center justify-between gap-1 flex-wrap">
+                  <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">MISI 3</span>
+                  <span id="badge-m3" class="px-1.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm border border-outline-variant">Belum</span>
+                </div>
+                <span class="font-headline text-label-lg leading-tight text-on-surface" data-design-text-token="label-lg">Diagram lingkaran</span>
+              </div>
+              <span class="font-mono text-label-sm text-on-surface-variant tabular-nums"><span id="check-count-m3">0</span>/4</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Zona 3: Konteks & Tabel Data Misi Aktif -->
+        <article id="case-m1" class="dm-case bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-primary-tint text-on-surface font-label text-label-sm" data-design-text-token="label-sm">MISI 1 · Pertemuan 1</span>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">receipt_long</span>
+          </div>
+          <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Tabel frekuensi dan diagram batang</h2>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Bu Rini menjual jajanan khas Solo lewat aplikasi toko daring. Di akhir minggu, Bu Rini mengunduh rekap 12 pesanan yang masuk dan bingung menentukan menu apa yang harus disiapkan lebih banyak minggu depan.
+          </p>
+          <p class="font-label text-label-lg text-on-surface mt-1" data-design-text-token="label-lg">Rekap 12 Pesanan Masuk</p>
+          <table class="w-full text-left text-body-md tabular-nums bg-surface-container-low rounded overflow-hidden border border-outline-variant">
+            <thead>
+              <tr class="border-b border-outline-variant text-label-sm text-on-surface-variant">
+                <th class="py-2 px-3 w-12">No.</th>
+                <th class="py-2 px-3">Isi pesanan</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant font-body text-body-md">
+              <tr><td class="py-1.5 px-3 font-mono">1</td><td class="py-1.5 px-3">Serabi 2, Wedang ronde 1</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">2</td><td class="py-1.5 px-3">Klepon 4</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">3</td><td class="py-1.5 px-3">Serabi 1, Getuk 2</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">4</td><td class="py-1.5 px-3">Wedang ronde 2, Klepon 1</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">5</td><td class="py-1.5 px-3">Serabi 3</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">6</td><td class="py-1.5 px-3">Getuk 1, Klepon 2</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">7</td><td class="py-1.5 px-3">Serabi 2, Wedang ronde 1</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">8</td><td class="py-1.5 px-3">Klepon 1, Serabi 1</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">9</td><td class="py-1.5 px-3">Getuk 2, Wedang ronde 2</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">10</td><td class="py-1.5 px-3">Serabi 4</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">11</td><td class="py-1.5 px-3">Klepon 2, Wedang ronde 2</td></tr>
+              <tr><td class="py-1.5 px-3 font-mono">12</td><td class="py-1.5 px-3">Serabi 3, Getuk 1</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article id="case-m2" hidden class="dm-case bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-primary-tint text-on-surface font-label text-label-sm" data-design-text-token="label-sm">MISI 2 · Pertemuan 1</span>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">thermostat</span>
+          </div>
+          <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Diagram garis</h2>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Untuk menjaga kualitas jajanannya, Bu Rini memasang sensor IoT di lemari pendingin yang mencatat suhu secara otomatis setiap dua jam.
+          </p>
+          <p class="font-label text-label-lg text-on-surface mt-1" data-design-text-token="label-lg">Catatan Suhu Lemari Pendingin (°C)</p>
+          <table class="w-full text-left text-body-md tabular-nums bg-surface-container-low rounded overflow-hidden border border-outline-variant">
+            <thead>
+              <tr class="border-b border-outline-variant text-label-sm text-on-surface-variant">
+                <th class="py-2 px-3">Pukul</th>
+                <th class="py-2 px-3 text-right">Suhu (°C)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant font-mono">
+              <tr><td class="py-1.5 px-3">06.00</td><td class="py-1.5 px-3 text-right">4°C</td></tr>
+              <tr><td class="py-1.5 px-3">08.00</td><td class="py-1.5 px-3 text-right">5°C</td></tr>
+              <tr><td class="py-1.5 px-3">10.00</td><td class="py-1.5 px-3 text-right">4°C</td></tr>
+              <tr><td class="py-1.5 px-3">12.00</td><td class="py-1.5 px-3 text-right">6°C</td></tr>
+              <tr><td class="py-1.5 px-3">14.00</td><td class="py-1.5 px-3 text-right">9°C</td></tr>
+              <tr><td class="py-1.5 px-3">16.00</td><td class="py-1.5 px-3 text-right">4°C</td></tr>
+              <tr><td class="py-1.5 px-3">18.00</td><td class="py-1.5 px-3 text-right">5°C</td></tr>
+              <tr><td class="py-1.5 px-3">20.00</td><td class="py-1.5 px-3 text-right">3°C</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <article id="case-m3" hidden class="dm-case bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-primary-tint text-on-surface font-label text-label-sm" data-design-text-token="label-sm">MISI 3 · Pertemuan 1</span>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">pie_chart</span>
+          </div>
+          <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Diagram lingkaran dan memilih diagram</h2>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Toko daring Bu Rini memakai chatbot AI untuk membalas pesan pelanggan secara otomatis. Dalam seminggu, chatbot mencatat 100 pesan masuk.
+          </p>
+          <p class="font-label text-label-lg text-on-surface mt-1" data-design-text-token="label-lg">Rincian 100 Pesan Masuk Chatbot</p>
+          <table class="w-full text-left text-body-md tabular-nums bg-surface-container-low rounded overflow-hidden border border-outline-variant">
+            <thead>
+              <tr class="border-b border-outline-variant text-label-sm text-on-surface-variant">
+                <th class="py-2 px-3">Jenis pesan</th>
+                <th class="py-2 px-3 text-right">Jumlah</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant">
+              <tr><td class="py-2 px-3 font-body">Pertanyaan harga &amp; jam buka</td><td class="py-2 px-3 text-right font-mono">60</td></tr>
+              <tr><td class="py-2 px-3 font-body">Pemesanan</td><td class="py-2 px-3 text-right font-mono">25</td></tr>
+              <tr><td class="py-2 px-3 font-body">Komplain</td><td class="py-2 px-3 text-right font-mono">15</td></tr>
+              <tr class="bg-surface-container"><td class="py-2 px-3 font-label">Total</td><td class="py-2 px-3 text-right font-mono font-bold">100</td></tr>
+            </tbody>
+          </table>
+        </article>
+
+        <!-- Zona 4: Lembar Kerja · 4 Tahap -->
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex flex-col gap-0.5">
+              <span id="lkpd-mission-tag" class="font-label text-label-sm text-primary" data-design-text-token="label-sm">MISI 1</span>
+              <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Lembar Kerja · 4 Tahap</h2>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface font-mono text-label-sm tabular-nums border border-outline-variant">
+              Tercentang: <span id="lkpd-stage-count">0</span>/4
+            </span>
+          </div>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Jawab pertanyaan di bawah ini, lalu centang tahap yang selesai. Jawaban tersimpan otomatis.
+          </p>
+
+          <!-- 4 Tahap Stepper -->
+          <div class="grid grid-cols-2 gap-2" role="tablist" aria-label="Tahap Lembar Kerja">
+            <button type="button" data-stage="1" class="dm-stage-tab text-left p-2.5 rounded border border-primary bg-primary text-on-primary flex flex-col gap-0.5">
+              <span class="font-mono text-label-sm">TAHAP 1</span>
+              <span class="font-label text-label-sm">Memahami Masalah</span>
+            </button>
+            <button type="button" data-stage="2" class="dm-stage-tab text-left p-2.5 rounded border border-outline-variant bg-surface-container-low text-on-surface flex flex-col gap-0.5">
+              <span class="font-mono text-label-sm">TAHAP 2</span>
+              <span class="font-label text-label-sm">Menyusun Rencana</span>
+            </button>
+            <button type="button" data-stage="3" class="dm-stage-tab text-left p-2.5 rounded border border-outline-variant bg-surface-container-low text-on-surface flex flex-col gap-0.5">
+              <span class="font-mono text-label-sm">TAHAP 3</span>
+              <span class="font-label text-label-sm">Melaksanakan Rencana</span>
+            </button>
+            <button type="button" data-stage="4" class="dm-stage-tab text-left p-2.5 rounded border border-outline-variant bg-surface-container-low text-on-surface flex flex-col gap-0.5">
+              <span class="font-mono text-label-sm">TAHAP 4</span>
+              <span class="font-label text-label-sm">Memeriksa Kembali</span>
+            </button>
+          </div>
+
+          <!-- Area Pertanyaan Dinamis sesuai Misi & Tahap -->
+          <div id="lkpd-questions" class="flex flex-col gap-gutter-sm pt-2 border-t border-outline-variant"></div>
+
+          <!-- Aksi Tahap -->
+          <div class="flex flex-col gap-2 pt-2 border-t border-outline-variant">
+            <button type="button" id="btn-toggle-stage" class="w-full py-2.5 px-4 rounded bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-2">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+              <span id="btn-toggle-stage-label">Tandai tahap selesai</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-prev-stage" class="py-2 px-3 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">
+                Tahap sebelumnya
+              </button>
+              <button type="button" id="btn-next-stage" class="py-2 px-3 rounded bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm">
+                Tahap berikutnya
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Zona 5: Ringkasan Jawaban LKPD Pertemuan 1 -->
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Rekap Jawaban Pertemuan 1</h3>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Lihat ringkasan seluruh jawaban kelompokmu dari Misi 1 sampai Misi 3 sebelum dikumpulkan ke guru.
+          </p>
+          <button type="button" id="btn-toggle-summary" class="w-full py-2.5 px-4 rounded bg-primary-tint text-on-surface border border-outline-variant font-label text-label-lg">
+            Lihat Rekap Jawaban LKPD
+          </button>
+          <div id="lkpd-summary-box" hidden class="bg-surface-container-low border border-outline-variant rounded p-3 font-body text-body-md text-on-surface flex flex-col gap-2"></div>
+        </article>
+      </section>
+    </main>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav aria-label="Navigasi bawah HP" class="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto bg-surface-container-lowest border-t border-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+      <a href="../sinau-prabha-mission-hub/SinauPrabhaMissionHub.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../sinau-prabha-learning-room/SinauPrabhaLearningRoom.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_circle</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Materi</span>
+      </a>
+      <a href="../sinau-prabha-data-exploration/SinauPrabhaDataExploration.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lab</span>
+      </a>
+      <a href="../sinau-prabha-detective-mission/SinauPrabhaDetectiveMission.html" aria-current="page" class="flex flex-col items-center justify-center py-1 rounded bg-primary-tint text-primary">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">search_insights</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Misi</span>
+      </a>
+      <a href="../sinau-prabha-quiz-room/SinauPrabhaQuizRoom.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Kuis</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const QUESTIONS = {
+        m1: {
+          1: {
+            heading: 'Tahap 1 · Memahami masalah',
+            items: [
+              { id: 'm1_1_1', label: '1. Data apa saja yang tercatat di tiap pesanan Bu Rini?' },
+              { id: 'm1_1_2', label: '2. Apa yang sebenarnya ingin diketahui Bu Rini dari data ini?' }
+            ]
+          },
+          2: {
+            heading: 'Tahap 2 · Menyusun rencana',
+            items: [
+              { id: 'm1_2_1', label: 'Bagaimana caramu menghitung jumlah tiap menu dari 12 pesanan ini agar tidak ada yang terlewat atau terhitung dua kali?' }
+            ]
+          },
+          3: {
+            heading: 'Tahap 3 · Melaksanakan rencana',
+            items: [
+              { id: 'm1_3_1', label: '1. Hitung jumlah porsi tiap menu (Serabi, Klepon, Wedang ronde, Getuk) lalu tuliskan tabel frekuensinya:' },
+              { id: 'm1_3_2', label: '2. Jelaskan singkat diagram batang yang kamu buat dari tabel tersebut (sumbu X, sumbu Y, dan tinggi batang):' }
+            ]
+          },
+          4: {
+            heading: 'Tahap 4 · Memeriksa kembali',
+            items: [
+              { id: 'm1_4_1', label: '1. Jumlahkan semua porsi di tabelmu. Apakah cocok dengan total seluruh pesanan?' },
+              { id: 'm1_4_2', label: '2. Menu apa yang paling banyak dan paling sedikit dipesan? Apa yang sebaiknya disiapkan lebih banyak?' },
+              { id: 'm1_4_3', label: '3. Kenapa diagram batang cocok dipakai membandingkan pesanan antar menu?' },
+              { id: 'm1_4_4', label: '4. Apa untungnya pesanan tercatat otomatis dibanding mencatat manual?' }
+            ]
+          }
+        },
+        m2: {
+          1: {
+            heading: 'Tahap 1 · Memahami masalah',
+            items: [
+              { id: 'm2_1_1', label: 'Data apa yang dicatat sensor IoT ini, dan pada jam berapa saja?' }
+            ]
+          },
+          2: {
+            heading: 'Tahap 2 · Menyusun rencana',
+            items: [
+              { id: 'm2_2_1', label: 'Bagaimana langkahmu menyajikan perubahan suhu dari pukul 06.00 hingga 20.00?' }
+            ]
+          },
+          3: {
+            heading: 'Tahap 3 · Melaksanakan rencana',
+            items: [
+              { id: 'm2_3_1', label: 'Tuliskan pasangan koordinat (Jam, Suhu) dan jelaskan arah garis pada diagram garisnya:' }
+            ]
+          },
+          4: {
+            heading: 'Tahap 4 · Memeriksa kembali',
+            items: [
+              { id: 'm2_4_1', label: '1. Pada pukul berapa suhu mencapai puncak tertinggi dan terendah?' },
+              { id: 'm2_4_2', label: '2. Mengapa diagram garis paling tepat untuk data suhu yang berubah menurut waktu?' },
+              { id: 'm2_4_3', label: '3. Apa manfaat sensor IoT yang mencatat suhu secara berkala bagi penjual?' }
+            ]
+          }
+        },
+        m3: {
+          1: {
+            heading: 'Tahap 1 · Memahami masalah',
+            items: [
+              { id: 'm3_1_1', label: 'Dari 100 pesan yang diterima chatbot, jenis pesan apa saja yang tercatat dan berapa banyak masing-masing?' }
+            ]
+          },
+          2: {
+            heading: 'Tahap 2 · Menyusun rencana',
+            items: [
+              { id: 'm3_2_1', label: 'Bagaimana cara menghitung persentase dan besar sudut juring untuk diagram lingkaran?' }
+            ]
+          },
+          3: {
+            heading: 'Tahap 3 · Melaksanakan rencana',
+            items: [
+              { id: 'm3_3_1', label: 'Tuliskan hasil perhitungan persentase (%) dan sudut (°) untuk ketiga jenis pesan:' }
+            ]
+          },
+          4: {
+            heading: 'Tahap 4 · Memeriksa kembali',
+            items: [
+              { id: 'm3_4_1', label: '1. Apakah total persentase = 100% dan total sudut = 360°?' },
+              { id: 'm3_4_2', label: '2. Jenis diagram apa yang paling sesuai untuk melihat proporsi bagian dari keseluruhan?' },
+              { id: 'm3_4_3', label: '3. Mengapa pesan komplain tetap perlu ditangani manusia meski sudah ada chatbot AI?' }
+            ]
+          }
+        }
+      };
+
+      let state = {
+        mission: 'm1',
+        stage: 1,
+        groupName: '',
+        groupMembers: '',
+        answers: {},
+        doneStages: { m1: [], m2: [], m3: [] }
+      };
+
+      try {
+        const saved = JSON.parse(localStorage.getItem('sinau_dm_lkpd_v1') || 'null');
+        if (saved && typeof saved === 'object') {
+          state = Object.assign(state, saved);
+          if (!state.doneStages) state.doneStages = { m1: [], m2: [], m3: [] };
+          if (!state.answers) state.answers = {};
+        }
+      } catch (e) {}
+
+      function save() {
+        try { localStorage.setItem('sinau_dm_lkpd_v1', JSON.stringify(state)); } catch (e) {}
+      }
+
+      const groupEl = document.getElementById('dm-group-name');
+      const membersEl = document.getElementById('dm-group-members');
+      if (groupEl) {
+        groupEl.value = state.groupName || '';
+        groupEl.addEventListener('input', function () { state.groupName = groupEl.value; save(); });
+      }
+      if (membersEl) {
+        membersEl.value = state.groupMembers || '';
+        membersEl.addEventListener('input', function () { state.groupMembers = membersEl.value; save(); });
+      }
+
+      function renderProgress() {
+        let completedMissions = 0;
+        ['m1', 'm2', 'm3'].forEach(function (m) {
+          const cnt = (state.doneStages[m] || []).length;
+          const cntEl = document.getElementById('check-count-' + m);
+          const badgeEl = document.getElementById('badge-' + m);
+          if (cntEl) cntEl.textContent = String(cnt);
+          if (cnt === 4) {
+            completedMissions++;
+            if (badgeEl) {
+              badgeEl.textContent = 'Selesai';
+              badgeEl.className = 'px-2.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-sm';
+            }
+          } else if (badgeEl) {
+            badgeEl.textContent = 'Belum';
+            badgeEl.className = 'px-2.5 py-0.5 rounded-full bg-surface-container-low text-on-surface-variant font-label text-label-sm border border-outline-variant';
+          }
+        });
+        const p1 = document.getElementById('dm-progress-count');
+        const p2 = document.getElementById('dm-hero-done');
+        if (p1) p1.textContent = String(completedMissions);
+        if (p2) p2.textContent = String(completedMissions);
+
+        const activeDone = (state.doneStages[state.mission] || []).length;
+        const sc = document.getElementById('lkpd-stage-count');
+        if (sc) sc.textContent = String(activeDone);
+      }
+
+      function renderAll() {
+        document.querySelectorAll('.dm-mission-card').forEach(function (card) {
+          const m = card.getAttribute('data-mission');
+          const active = m === state.mission;
+          card.setAttribute('aria-selected', active ? 'true' : 'false');
+          card.classList.toggle('border-2', active);
+          card.classList.toggle('border-primary', active);
+          card.classList.toggle('border', !active);
+          card.classList.toggle('border-outline-variant', !active);
+        });
+
+        document.querySelectorAll('.dm-case').forEach(function (c) {
+          c.hidden = c.id !== ('case-' + state.mission);
+        });
+
+        const tag = document.getElementById('lkpd-mission-tag');
+        if (tag) tag.textContent = state.mission.toUpperCase().replace('M', 'MISI ');
+
+        const doneList = state.doneStages[state.mission] || [];
+        document.querySelectorAll('.dm-stage-tab').forEach(function (tab) {
+          const st = Number(tab.getAttribute('data-stage'));
+          const active = st === state.stage;
+          const isDone = doneList.indexOf(st) !== -1;
+          tab.className = 'dm-stage-tab text-left p-2.5 rounded border flex flex-col gap-0.5 ' +
+            (active
+              ? 'border-primary bg-primary text-on-primary'
+              : isDone
+                ? 'border-primary bg-primary-tint text-on-surface'
+                : 'border-outline-variant bg-surface-container-low text-on-surface');
+        });
+
+        const box = document.getElementById('lkpd-questions');
+        const qData = QUESTIONS[state.mission][state.stage];
+        if (box && qData) {
+          box.innerHTML = '';
+          const h3 = document.createElement('h3');
+          h3.className = 'font-headline text-title-md text-on-surface';
+          h3.textContent = qData.heading;
+          box.appendChild(h3);
+
+          qData.items.forEach(function (item) {
+            const lbl = document.createElement('label');
+            lbl.className = 'flex flex-col gap-1';
+            const sp = document.createElement('span');
+            sp.className = 'font-label text-label-lg text-on-surface';
+            sp.textContent = item.label;
+            const ta = document.createElement('textarea');
+            ta.rows = 2;
+            ta.placeholder = 'Tulis jawaban kelompokmu...';
+            ta.className = 'w-full rounded bg-surface-container-low border border-outline-variant px-3 py-2 font-body text-body-md text-on-surface';
+            ta.value = state.answers[item.id] || '';
+            ta.addEventListener('input', function () {
+              state.answers[item.id] = ta.value;
+              save();
+            });
+            lbl.appendChild(sp);
+            lbl.appendChild(ta);
+            box.appendChild(lbl);
+          });
+        }
+
+        const isStageDone = doneList.indexOf(state.stage) !== -1;
+        const toggleLabel = document.getElementById('btn-toggle-stage-label');
+        if (toggleLabel) {
+          toggleLabel.textContent = isStageDone ? 'Tahap selesai (klik untuk batal)' : 'Tandai tahap selesai';
+        }
+
+        const prevBtn = document.getElementById('btn-prev-stage');
+        const nextBtn = document.getElementById('btn-next-stage');
+        if (prevBtn) prevBtn.disabled = state.stage === 1;
+        if (nextBtn) {
+          if (state.stage < 4) nextBtn.textContent = 'Tahap berikutnya';
+          else if (state.mission === 'm1') nextBtn.textContent = 'Lanjut ke MISI 2';
+          else if (state.mission === 'm2') nextBtn.textContent = 'Lanjut ke MISI 3';
+          else nextBtn.textContent = 'Selesai';
+        }
+
+        renderProgress();
+      }
+
+      document.querySelectorAll('.dm-mission-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          state.mission = card.getAttribute('data-mission');
+          state.stage = 1;
+          save();
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.dm-stage-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.stage = Number(tab.getAttribute('data-stage'));
+          save();
+          renderAll();
+        });
+      });
+
+      const toggleStageBtn = document.getElementById('btn-toggle-stage');
+      if (toggleStageBtn) {
+        toggleStageBtn.addEventListener('click', function () {
+          const list = state.doneStages[state.mission] || [];
+          const idx = list.indexOf(state.stage);
+          if (idx === -1) list.push(state.stage);
+          else list.splice(idx, 1);
+          state.doneStages[state.mission] = list;
+          save();
+          renderAll();
+        });
+      }
+
+      const prevBtn = document.getElementById('btn-prev-stage');
+      if (prevBtn) {
+        prevBtn.addEventListener('click', function () {
+          if (state.stage > 1) { state.stage--; save(); renderAll(); }
+        });
+      }
+
+      const nextBtn = document.getElementById('btn-next-stage');
+      if (nextBtn) {
+        nextBtn.addEventListener('click', function () {
+          if (state.stage < 4) { state.stage++; }
+          else if (state.mission === 'm1') { state.mission = 'm2'; state.stage = 1; }
+          else if (state.mission === 'm2') { state.mission = 'm3'; state.stage = 1; }
+          save();
+          renderAll();
+        });
+      }
+
+      const summaryBtn = document.getElementById('btn-toggle-summary');
+      const summaryBox = document.getElementById('lkpd-summary-box');
+      if (summaryBtn && summaryBox) {
+        summaryBtn.addEventListener('click', function () {
+          summaryBox.hidden = !summaryBox.hidden;
+          if (!summaryBox.hidden) {
+            const countAns = Object.keys(state.answers).filter(function (k) { return (state.answers[k] || '').trim().length > 0; }).length;
+            summaryBox.innerHTML =
+              '<p><strong>Kelompok:</strong> ' + (state.groupName || '-') + '</p>' +
+              '<p><strong>Anggota:</strong> ' + (state.groupMembers || '-') + '</p>' +
+              '<p><strong>Jawaban terisi:</strong> ' + countAns + ' butir pertanyaan</p>';
+          }
+        });
+      }
+
+      renderAll();
+    })();
+  </script>
+
+
+</body></html>

@@ -1,14 +1,23 @@
 import { useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
+  BarChart3,
+  Calculator,
   CheckCircle2,
   Circle,
+  LineChart,
+  Lock,
   Maximize2,
+  PieChart,
+  Play,
   Scale,
+  Table2,
+  Target,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import {
-  ASSET_PATHS,
   INFOGRAPHIC_CARDS_P1,
   INFOGRAPHIC_CARDS_P2,
   LEGAL_RULES,
@@ -17,8 +26,6 @@ import {
 } from '../data/defaults';
 import { InfographicCard, MeetingNumber, PageId } from '../types';
 import { getSafeExternalUrl, parseYouTubeEmbedUrl } from '../utils/storage';
-import { SafeImage } from './SafeImage';
-import { MeetingSwitcher } from './MeetingGate';
 
 interface LearningRoomPageProps {
   activeMeeting: MeetingNumber;
@@ -33,11 +40,72 @@ interface LearningRoomPageProps {
   onNavigate: (page: PageId) => void;
 }
 
+const P1_SUMMARY_CARDS = [
+  {
+    id: 'table',
+    title: '1. Tabel Frekuensi',
+    description:
+      'Mengelompokkan data mentah berulang agar jumlah tiap kategori langsung terlihat.',
+    Icon: Table2,
+  },
+  {
+    id: 'bar',
+    title: '2. Diagram Batang',
+    description:
+      'Membandingkan beberapa kategori terpisah lewat tinggi batang.',
+    Icon: BarChart3,
+  },
+  {
+    id: 'line',
+    title: '3. Diagram Garis',
+    description:
+      'Menunjukkan naik-turunnya data dari waktu ke waktu secara berurutan.',
+    Icon: LineChart,
+  },
+  {
+    id: 'pie',
+    title: '4. Diagram Lingkaran',
+    description: 'Rumus cepat: Persen = (f/n) × 100% · Sudut = (f/n) × 360°.',
+    Icon: PieChart,
+  },
+];
+
+const P2_SUMMARY_CARDS = [
+  {
+    id: 'mean',
+    title: '1. Mean (Rata-rata)',
+    description:
+      'Jumlah seluruh nilai dibagi banyak data. Pada tabel frekuensi, kalikan nilai dengan frekuensinya dulu.',
+    formula: 'x̄ = Σx / n  |  Tabel: x̄ = Σ(f · x) / Σf',
+    Icon: Calculator,
+  },
+  {
+    id: 'median',
+    title: '2. Median (Nilai Tengah)',
+    description:
+      'Urutkan data dari terkecil ke terbesar. Ambil nilai tengah (atau rata-rata dua nilai tengah jika data genap).',
+    Icon: TrendingUp,
+  },
+  {
+    id: 'mode',
+    title: '3. Modus',
+    description:
+      'Nilai yang paling sering muncul. Jika semua nilai muncul sama banyak, berarti tidak ada modus.',
+    Icon: Target,
+  },
+  {
+    id: 'outlier',
+    title: '4. Nilai Ekstrem & Grafik Menyesatkan',
+    description:
+      'Nilai ekstrem mudah menarik mean. Cek selalu sumbu tegak grafik: jika tidak dimulai dari 0, selisih kecil bisa terlihat seolah naik drastis.',
+    Icon: AlertTriangle,
+  },
+];
+
 export function LearningRoomPage({
   activeMeeting,
   meeting2Unlocked,
   onSelectMeeting,
-  onToggleMeeting2Unlock,
   videoUrl,
   completedChapters,
   onToggleChapter,
@@ -45,10 +113,12 @@ export function LearningRoomPage({
   onToggleLearningDone,
   onNavigate,
 }: LearningRoomPageProps) {
-  const [deckTab, setDeckTab] = useState<'summary' | 'infographic'>('summary');
-  const [activeInfographic, setActiveInfographic] = useState<InfographicCard | null>(null);
+  const [contentTab, setContentTab] = useState<'summary' | 'cards'>('summary');
+  const [activeInfographic, setActiveInfographic] =
+    useState<InfographicCard | null>(null);
 
   const isP1 = activeMeeting === 1;
+  const isP2Locked = activeMeeting === 2 && !meeting2Unlocked;
   const chapters = isP1 ? VIDEO_CHAPTERS_P1 : VIDEO_CHAPTERS_P2;
   const cards = isP1 ? INFOGRAPHIC_CARDS_P1 : INFOGRAPHIC_CARDS_P2;
 
@@ -59,350 +129,439 @@ export function LearningRoomPage({
       : null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8 animate-panel-in">
-      {/* Meeting switcher at the very top */}
-      <MeetingSwitcher
-        activeMeeting={activeMeeting}
-        meeting2Unlocked={meeting2Unlocked}
-        onSelectMeeting={onSelectMeeting}
-        onToggleUnlock={onToggleMeeting2Unlock}
-      />
+    <div className="animate-panel-in">
+      {/* Zona 1: Dot-Grid Header & Meeting Selector */}
+      <section className="bg-math-dots border-b border-[#C2D6EA]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-4">
+          <div
+            role="tablist"
+            aria-label="Pilih Pertemuan"
+            className="grid grid-cols-2 gap-2.5 max-w-lg"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMeeting === 1}
+              onClick={() => onSelectMeeting(1)}
+              className={`text-left p-2.5 sm:p-3 rounded-xl bg-white transition-colors cursor-pointer ${
+                activeMeeting === 1
+                  ? 'border-2 border-[#1B5E9A]'
+                  : 'border border-[#C2D6EA] hover:border-[#1B5E9A]/60'
+              }`}
+            >
+              <span
+                className={`block font-mono text-[11px] font-semibold ${
+                  activeMeeting === 1 ? 'text-[#1B5E9A]' : 'text-[#455870]'
+                }`}
+              >
+                PERTEMUAN 1
+              </span>
+              <span
+                className={`block text-xs sm:text-sm font-semibold mt-0.5 ${
+                  activeMeeting === 1 ? 'text-[#132338]' : 'text-[#455870]'
+                }`}
+              >
+                Menyajikan Data
+              </span>
+            </button>
 
-      {/* Page header */}
-      <div className="border-b border-slate-200 pb-6">
-        <p className="text-xs font-medium text-amber-700">
-          Pertemuan {activeMeeting} · {isP1 ? 'Menyajikan Data' : 'Menafsirkan Data'}
-        </p>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">
-          Learning Room
-        </h1>
-        <p className="text-sm sm:text-base text-slate-600 mt-2 max-w-2xl">
-          {isP1
-            ? 'Pelajari cara menyusun tabel frekuensi dari data mentah serta menyajikan data ke diagram batang, garis, dan lingkaran.'
-            : 'Pelajari cara menentukan mean, median, dan modus (data tunggal & tabel frekuensi), mengenali grafik menyesatkan, serta tiga aturan hukum digital.'}
-        </p>
-      </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMeeting === 2}
+              onClick={() => onSelectMeeting(2)}
+              className={`text-left p-2.5 sm:p-3 rounded-xl bg-white transition-colors cursor-pointer ${
+                activeMeeting === 2
+                  ? 'border-2 border-[#1B5E9A]'
+                  : 'border border-[#C2D6EA] hover:border-[#1B5E9A]/60'
+              }`}
+            >
+              <span className="flex items-center justify-between gap-1">
+                <span
+                  className={`font-mono text-[11px] font-semibold ${
+                    activeMeeting === 2 ? 'text-[#1B5E9A]' : 'text-[#455870]'
+                  }`}
+                >
+                  PERTEMUAN 2
+                </span>
+                {!meeting2Unlocked && (
+                  <Lock className="w-3.5 h-3.5 text-[#455870] shrink-0" />
+                )}
+              </span>
+              <span
+                className={`block text-xs sm:text-sm font-semibold mt-0.5 ${
+                  activeMeeting === 2 ? 'text-[#132338]' : 'text-[#455870]'
+                }`}
+              >
+                Menafsirkan Data
+              </span>
+            </button>
+          </div>
 
-      {/* Two-zone layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 space-y-6">
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="relative aspect-video w-full bg-slate-900">
-              {embedUrl ? (
+          <div className="space-y-1.5">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#132338]">
+              Learning Room
+            </h1>
+            <p className="text-sm sm:text-base text-[#455870] leading-relaxed max-w-2xl">
+              {isP1
+                ? 'Tonton 1 video penjelasan utama Pertemuan 1 di bawah ini, lalu baca 4 kartu ringkasan cepatnya.'
+                : 'Tonton 1 video penjelasan utama Pertemuan 2 di bawah ini, lalu baca ringkasan ukuran pemusatan dan aturan hukum digitalnya.'}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Locked State for Pertemuan 2 */}
+      {isP2Locked ? (
+        <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+          <div className="bg-white border border-[#C2D6EA] rounded-2xl p-6 sm:p-8 max-w-xl mx-auto space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="px-2.5 py-1 rounded-full bg-[#D4E7FA] text-[#132338] text-xs font-semibold">
+                Status Pertemuan 2
+              </span>
+              <Lock className="w-5 h-5 text-[#1B5E9A] shrink-0" />
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#132338]">
+              Menafsirkan Data (Terkunci)
+            </h2>
+            <p className="text-sm text-[#455870] leading-relaxed">
+              Video materi Mean, Median, dan Modus untuk Pertemuan 2 masih terkunci. Selesaikan materi Pertemuan 1 terlebih dahulu.
+            </p>
+            <button
+              type="button"
+              onClick={() => onSelectMeeting(1)}
+              className="w-full py-3 px-4 rounded-xl bg-[#1B5E9A] hover:bg-[#2A72B5] text-white text-sm font-semibold transition-colors cursor-pointer min-h-[44px]"
+            >
+              Kembali ke Pertemuan 1
+            </button>
+          </div>
+        </section>
+      ) : (
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+          {/* Zona 2: Single Main Video Card */}
+          <section className="bg-white border border-[#C2D6EA] rounded-2xl p-4 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-lg sm:text-2xl font-bold text-[#132338]">
+                Video Materi Pertemuan {activeMeeting}
+              </h2>
+              <span className="px-2.5 py-1 rounded-full bg-[#D4E7FA] text-[#1B5E9A] font-mono text-xs font-semibold tabular-nums shrink-0">
+                Topik {completedChapters.length}/{chapters.length}
+              </span>
+            </div>
+
+            {embedUrl ? (
+              <div className="aspect-video w-full rounded-xl overflow-hidden border border-[#C2D6EA] bg-[#132338]">
                 <iframe
                   src={embedUrl}
-                  title={`Video animasi Pertemuan ${activeMeeting}`}
+                  title={`Video materi Pertemuan ${activeMeeting}`}
                   className="w-full h-full border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                 />
-              ) : directVideoUrl ? (
-                <video src={directVideoUrl} controls className="w-full h-full object-contain bg-black">
+              </div>
+            ) : directVideoUrl ? (
+              <div className="aspect-video w-full rounded-xl overflow-hidden border border-[#C2D6EA] bg-[#132338]">
+                <video
+                  src={directVideoUrl}
+                  controls
+                  className="w-full h-full object-contain bg-black"
+                >
                   Peramban Anda tidak mendukung pemutaran video langsung.
                 </video>
-              ) : (
-                <>
-                  <SafeImage
-                    src={ASSET_PATHS.videoCover}
-                    alt={`Sampul slot video Pertemuan ${activeMeeting}`}
-                    fallbackLabel={`Slot Video Pertemuan ${activeMeeting}`}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-transparent flex flex-col justify-end p-5 sm:p-8 text-white">
-                    <div>
-                      <p className="text-xs font-medium text-amber-300">
-                        Video pembelajaran · Pertemuan {activeMeeting}
-                      </p>
-                      <h2 className="font-display text-lg sm:text-2xl font-semibold mt-1">
-                        {isP1
-                          ? 'Video Animasi: Menyajikan Data'
-                          : 'Video Animasi: Menafsirkan Data'}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-200 mt-1.5 max-w-lg">
-                        Video materi Pertemuan {activeMeeting} akan ditampilkan di area ini.
-                      </p>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-200 text-xs text-slate-500">
-              <span>
-                {embedUrl || directVideoUrl
-                  ? `Video materi Pertemuan ${activeMeeting}`
-                  : 'Menunggu video materi'}
-              </span>
-              <span className="font-mono tabular-nums text-slate-700 font-medium">
-                Topik selesai: {completedChapters.length}/{chapters.length}
-              </span>
-            </div>
-          </div>
-
-          {/* Interactive chapter checklist */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-200">
-              <h2 className="font-display text-lg font-semibold text-slate-900">
-                Daftar topik video Pertemuan {activeMeeting}
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Centang bagian yang sudah kamu pelajari.
-              </p>
-            </div>
-            <ul className="divide-y divide-slate-200">
-              {chapters.map((ch) => {
-                const checked = completedChapters.includes(ch.id);
-                return (
-                  <li key={ch.id}>
-                    <button
-                      type="button"
-                      onClick={() => onToggleChapter(ch.id)}
-                      className="w-full text-left px-6 py-4 flex items-start gap-4 hover:bg-slate-50 transition-colors cursor-pointer"
-                    >
-                      <span className="mt-0.5 shrink-0">
-                        {checked ? (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                        ) : (
-                          <Circle className="w-5 h-5 text-slate-300" />
-                        )}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span
-                            className={`text-sm font-semibold ${
-                              checked ? 'text-emerald-800' : 'text-slate-900'
-                            }`}
-                          >
-                            {ch.index}. {ch.title}
-                          </span>
-                          <span className="text-xs font-mono tabular-nums text-slate-500 shrink-0">
-                            {checked ? 'Selesai' : ch.durationSlot}
-                          </span>
-                        </span>
-                        <span className="block text-xs text-slate-600 mt-1 leading-relaxed">
-                          {ch.description}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {/* 3 Aturan Hukum (ONLY in Pertemuan 2!) */}
-          {!isP1 && (
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-6 py-4 bg-slate-900 text-white flex items-center gap-2.5">
-                <Scale className="w-4 h-4 text-amber-400 shrink-0" />
-                <div>
-                  <h2 className="font-display text-base font-semibold">
-                    Tiga Aturan Hukum &amp; Literasi Digital
-                  </h2>
-                  <p className="text-xs text-slate-300">
-                    Acuan pembahasan pada Kasus A, Kasus B, dan Kasus C.
-                  </p>
-                </div>
               </div>
-              <div className="divide-y divide-slate-200">
-                {LEGAL_RULES.map((rule, idx) => (
-                  <div key={idx} className="p-5">
-                    <p className="text-xs font-medium text-amber-700">{rule.category}</p>
-                    <h3 className="font-display text-base font-semibold text-slate-900 mt-0.5">
-                      {rule.title}
-                    </h3>
-                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-                      {rule.summary}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Right Zone: Structured Summary strictly scoped to active meeting */}
-        <aside className="lg:col-span-5">
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="p-2 bg-slate-100 border-b border-slate-200">
-              <div role="tablist" aria-label="Ringkasan materi" className="grid grid-cols-2 gap-1">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={deckTab === 'summary'}
-                  onClick={() => setDeckTab('summary')}
-                  className={`py-2 px-3 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[38px] ${
-                    deckTab === 'summary'
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-700 hover:text-slate-900'
-                  }`}
-                >
-                  Ringkasan Materi
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={deckTab === 'infographic'}
-                  onClick={() => setDeckTab('infographic')}
-                  className={`py-2 px-3 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[38px] ${
-                    deckTab === 'infographic'
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-700 hover:text-slate-900'
-                  }`}
-                >
-                  Kartu Rumus
-                </button>
-              </div>
-            </div>
-
-            {deckTab === 'summary' ? (
-              isP1 ? (
-                <div className="p-6 divide-y divide-slate-200 text-sm">
-                  <div className="pb-5 space-y-2.5">
-                    <p className="font-mono text-xs tabular-nums text-amber-700 font-semibold">
-                      Pertemuan 1 · Menyajikan Data
-                    </p>
-                    <h3 className="font-display text-lg font-semibold text-slate-900">
-                      Tabel Frekuensi &amp; 3 Jenis Diagram
-                    </h3>
-                    <ul className="space-y-2.5 text-slate-700 leading-relaxed">
-                      <li>
-                        <strong className="text-slate-900">Tabel Frekuensi:</strong> mengelompokkan data mentah (boleh dengan turus) supaya mudah dihitung dan dicek totalnya.
-                      </li>
-                      <li>
-                        <strong className="text-slate-900">Diagram Batang:</strong> membandingkan data kategori seperti jumlah pesanan per menu jajanan.
-                      </li>
-                      <li>
-                        <strong className="text-slate-900">Diagram Garis:</strong> menampilkan data yang berubah menurut waktu seperti suhu lemari pendingin tiap 2 jam.
-                      </li>
-                      <li>
-                        <strong className="text-slate-900">Diagram Lingkaran:</strong> memperlihatkan bagian dari keseluruhan (total 100% atau 360&deg;) seperti jenis pesan chatbot.
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="pt-5 space-y-2.5">
-                    <h3 className="font-display text-base font-semibold text-slate-900">
-                      Rumus Persentase &amp; Sudut Juring
-                    </h3>
-                    <div className="p-3.5 rounded-lg bg-slate-900 text-amber-300 font-mono text-xs tabular-nums leading-relaxed">
-                      Persentase = (f / n) &times; 100%
-                      <br />
-                      Sudut Juring = (f / n) &times; 360&deg;
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Catatan: materi ukuran pemusatan (mean, median, modus) akan dipelajari pada <strong>Pertemuan 2</strong> setelah guru membuka aksesnya.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-6 divide-y divide-slate-200 text-sm">
-                  <div className="pb-5 space-y-3">
-                    <p className="font-mono text-xs tabular-nums text-amber-700 font-semibold">
-                      Pertemuan 2 · Menafsirkan Data
-                    </p>
-                    <h3 className="font-display text-lg font-semibold text-slate-900">
-                      Mean, Median, dan Modus
-                    </h3>
-                    <div>
-                      <p className="font-semibold text-slate-900">1. Mean (Rata-rata)</p>
-                      <p className="text-xs text-slate-600 mt-0.5">
-                        Jumlah seluruh nilai dibagi banyak data. Pada tabel frekuensi, kalikan nilai dengan frekuensinya dulu.
-                      </p>
-                      <p className="font-mono text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-md px-3 py-2 mt-1.5">
-                        x&#772; = &Sigma;x / n &nbsp;|&nbsp; Tabel: x&#772; = &Sigma;(f &middot; x) / &Sigma;f
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-900">2. Median (Nilai Tengah)</p>
-                      <p className="text-xs text-slate-600 mt-0.5">
-                        Urutkan data dari terkecil ke terbesar. Ambil nilai tengah (atau rata-rata dua nilai tengah jika banyak data genap).
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-slate-900">3. Modus</p>
-                      <p className="text-xs text-slate-600 mt-0.5">
-                        Nilai yang paling sering muncul. Jika semua data muncul sama banyak, tidak ada modus.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-5 space-y-2">
-                    <h3 className="font-display text-base font-semibold text-slate-900">
-                      Nilai Ekstrem &amp; Grafik Menyesatkan
-                    </h3>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Ketika ada nilai yang jauh lebih besar atau kecil dari data lainnya, mean mudah tertarik. Bandingkan dengan median dan modus untuk menentukan ukuran yang paling mewakili.
-                    </p>
-                    <p className="text-xs text-slate-600 leading-relaxed">
-                      Selalu cek sumbu tegak grafik: jika tidak dimulai dari <strong>0</strong>, selisih kecil bisa terlihat seolah naik drastis!
-                    </p>
-                  </div>
-                </div>
-              )
             ) : (
-              <div className="p-5 divide-y divide-slate-200">
-                {cards.map((item) => (
-                  <div key={item.id} className="py-4 first:pt-1 last:pb-1">
-                    <h3 className="font-display text-sm font-semibold text-slate-900">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">{item.subtitle}</p>
-                    <ul className="mt-2.5 space-y-1 text-xs text-slate-700 leading-relaxed">
-                      {item.keyPoints.map((pt, i) => (
-                        <li key={i}>&bull; {pt}</li>
-                      ))}
-                    </ul>
-                    {item.formula && (
-                      <div className="mt-2.5 p-2.5 rounded-md bg-slate-900 text-amber-300 font-mono text-[11px] tabular-nums">
-                        {item.formula}
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setActiveInfographic(item)}
-                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 hover:text-amber-800 cursor-pointer"
-                    >
-                      <Maximize2 className="w-3.5 h-3.5" />
-                      <span>Perbesar kartu</span>
-                    </button>
+              <div className="bg-[#D4E7FA] border border-[#C2D6EA] rounded-xl p-4 sm:p-6">
+                <div className="bg-white border border-[#C2D6EA] rounded-lg p-5 sm:p-8 min-h-[176px] sm:min-h-[220px] flex flex-col items-center justify-center gap-3 text-center">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-11 h-11 rounded-full bg-[#1B5E9A] text-white inline-flex items-center justify-center">
+                      <Play className="w-5 h-5 fill-current ml-0.5" />
+                    </span>
+                    <span className="w-11 h-11 rounded-full bg-[#D4E7FA] text-[#1B5E9A] inline-flex items-center justify-center">
+                      <BarChart3 className="w-5 h-5" />
+                    </span>
                   </div>
-                ))}
+                  <div className="space-y-1 max-w-md">
+                    <p className="text-base sm:text-lg font-bold text-[#132338]">
+                      {isP1
+                        ? 'Cara Mengubah Data Mentah Jadi Diagram'
+                        : 'Memahami Mean, Median, Modus & Grafik Menyesatkan'}
+                    </p>
+                    <p className="text-xs sm:text-sm text-[#455870] leading-relaxed">
+                      {isP1
+                        ? 'Mencakup Tabel Frekuensi, Batang, Garis & Lingkaran'
+                        : 'Mencakup data tunggal, tabel frekuensi, dan 3 aturan hukum digital'}
+                    </p>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-[#DCEAF8] border border-[#C2D6EA] text-xs font-medium text-[#3A5673]">
+                    Video materi Pertemuan {activeMeeting} akan ditampilkan di area ini
+                  </span>
+                </div>
               </div>
             )}
-          </div>
-        </aside>
-      </div>
 
-      {/* Bottom Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <button
-          type="button"
-          onClick={onToggleLearningDone}
-          className="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-900 hover:text-emerald-700 transition-colors cursor-pointer self-start"
-        >
-          {learningDone ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-          ) : (
-            <Circle className="w-5 h-5 text-slate-300 shrink-0" />
-          )}
-          <span>
-            {learningDone
-              ? `Learning Room P${activeMeeting} selesai dipelajari`
-              : `Tandai Learning Room P${activeMeeting} selesai`}
-          </span>
-        </button>
+            <button
+              type="button"
+              onClick={onToggleLearningDone}
+              className={`w-full py-3 px-4 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[46px] ${
+                learningDone
+                  ? 'bg-[#D4E7FA] text-[#1B5E9A] border-[#1B5E9A]'
+                  : 'bg-[#DCEAF8] text-[#132338] border-[#C2D6EA] hover:bg-[#D4E7FA]'
+              }`}
+            >
+              <CheckCircle2
+                className={`w-5 h-5 shrink-0 ${
+                  learningDone ? 'text-[#1B5E9A]' : 'text-[#3A5673]'
+                }`}
+              />
+              <span>
+                {learningDone
+                  ? `Video Pertemuan ${activeMeeting} Selesai!`
+                  : 'Tandai Sudah Menonton Video'}
+              </span>
+            </button>
+          </section>
 
-        <button
-          type="button"
-          onClick={() => onNavigate('exploration')}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[42px]"
-        >
-          <span>Lanjut ke Data Exploration</span>
-          <ArrowRight className="w-4 h-4" />
-        </button>
-      </div>
+          {/* Zona 3: Ringkasan & Kartu Rumus / Daftar Topik */}
+          <section className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <h2 className="font-display text-2xl font-bold text-[#132338] tracking-tight">
+                {isP1
+                  ? 'Ringkasan 4 Bentuk Data'
+                  : 'Ringkasan Menafsirkan Data'}
+              </h2>
 
+              <div
+                role="tablist"
+                aria-label="Tampilan ringkasan"
+                className="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl border border-[#C2D6EA] sm:w-80"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={contentTab === 'summary'}
+                  onClick={() => setContentTab('summary')}
+                  className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer min-h-[38px] ${
+                    contentTab === 'summary'
+                      ? 'bg-[#1B5E9A] text-white'
+                      : 'text-[#455870] hover:bg-[#DCEAF8]'
+                  }`}
+                >
+                  Ringkasan Cepat
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={contentTab === 'cards'}
+                  onClick={() => setContentTab('cards')}
+                  className={`px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer min-h-[38px] ${
+                    contentTab === 'cards'
+                      ? 'bg-[#1B5E9A] text-white'
+                      : 'text-[#455870] hover:bg-[#DCEAF8]'
+                  }`}
+                >
+                  Kartu Rumus &amp; Topik
+                </button>
+              </div>
+            </div>
+
+            {contentTab === 'summary' ? (
+              <div className="space-y-4">
+                {isP1 ? (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {P1_SUMMARY_CARDS.map(({ id, title, description, Icon }) => (
+                        <article
+                          key={id}
+                          className="bg-white border border-[#C2D6EA] rounded-xl p-4 flex items-start gap-3.5"
+                        >
+                          <span className="w-10 h-10 rounded-lg bg-[#D4E7FA] text-[#1B5E9A] inline-flex items-center justify-center shrink-0">
+                            <Icon className="w-5 h-5" />
+                          </span>
+                          <div className="space-y-1">
+                            <h3 className="text-base font-bold text-[#132338]">
+                              {title}
+                            </h3>
+                            <p className="text-xs sm:text-sm text-[#455870] leading-relaxed">
+                              {description}
+                            </p>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+
+                    <div className="bg-[#DCEAF8] border border-[#C2D6EA] rounded-xl p-4 text-xs sm:text-sm text-[#455870] leading-relaxed">
+                      <strong className="text-[#132338]">Catatan:</strong> Materi ukuran pemusatan (mean, median, modus) dipelajari pada{' '}
+                      <strong className="text-[#132338]">Pertemuan 2</strong> setelah akses dibuka.
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {P2_SUMMARY_CARDS.map(
+                        ({ id, title, description, formula, Icon }) => (
+                          <article
+                            key={id}
+                            className="bg-white border border-[#C2D6EA] rounded-xl p-4 flex items-start gap-3.5"
+                          >
+                            <span className="w-10 h-10 rounded-lg bg-[#D4E7FA] text-[#1B5E9A] inline-flex items-center justify-center shrink-0">
+                              <Icon className="w-5 h-5" />
+                            </span>
+                            <div className="space-y-1.5">
+                              <h3 className="text-base font-bold text-[#132338]">
+                                {title}
+                              </h3>
+                              <p className="text-xs sm:text-sm text-[#455870] leading-relaxed">
+                                {description}
+                              </p>
+                              {formula && (
+                                <p className="font-mono text-[11px] font-semibold text-[#132338] bg-[#DCEAF8] border border-[#C2D6EA] rounded-md px-2.5 py-1.5">
+                                  {formula}
+                                </p>
+                              )}
+                            </div>
+                          </article>
+                        )
+                      )}
+                    </div>
+
+                    {/* Three Legal Rules card preserved for Pertemuan 2 */}
+                    <div className="bg-white border border-[#C2D6EA] rounded-2xl overflow-hidden">
+                      <div className="px-5 py-4 bg-[#1B5E9A] text-white flex items-center gap-2.5">
+                        <Scale className="w-5 h-5 text-[#D4E7FA] shrink-0" />
+                        <div>
+                          <h3 className="font-display text-base font-bold">
+                            Tiga Aturan Hukum &amp; Literasi Digital
+                          </h3>
+                          <p className="text-xs text-[#D4E7FA]">
+                            Acuan pembahasan pada Kasus A, Kasus B, dan Kasus C.
+                          </p>
+                        </div>
+                      </div>
+                      <div className="divide-y divide-[#CFE2F5]">
+                        {LEGAL_RULES.map((rule, idx) => (
+                          <div key={idx} className="p-4 sm:p-5 space-y-1">
+                            <p className="text-xs font-semibold text-[#1B5E9A]">
+                              {rule.category}
+                            </p>
+                            <h4 className="font-display text-base font-bold text-[#132338]">
+                              {rule.title}
+                            </h4>
+                            <p className="text-xs sm:text-sm text-[#455870] leading-relaxed">
+                              {rule.summary}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-5">
+                {/* Interactive Chapter Checklist */}
+                <div className="bg-white border border-[#C2D6EA] rounded-2xl overflow-hidden">
+                  <div className="px-5 py-4 bg-[#DCEAF8] border-b border-[#C2D6EA]">
+                    <h3 className="font-display text-base sm:text-lg font-bold text-[#132338]">
+                      Daftar topik video Pertemuan {activeMeeting}
+                    </h3>
+                    <p className="text-xs text-[#455870] mt-0.5">
+                      Centang bagian yang sudah kamu pelajari.
+                    </p>
+                  </div>
+                  <ul className="divide-y divide-[#CFE2F5]">
+                    {chapters.map((ch) => {
+                      const checked = completedChapters.includes(ch.id);
+                      return (
+                        <li key={ch.id}>
+                          <button
+                            type="button"
+                            onClick={() => onToggleChapter(ch.id)}
+                            className="w-full text-left px-5 py-3.5 flex items-start gap-3.5 hover:bg-[#EAF3FC] transition-colors cursor-pointer"
+                          >
+                            <span className="mt-0.5 shrink-0">
+                              {checked ? (
+                                <CheckCircle2 className="w-5 h-5 text-[#1B5E9A]" />
+                              ) : (
+                                <Circle className="w-5 h-5 text-[#B5D0EB]" />
+                              )}
+                            </span>
+                            <span className="flex-1 min-w-0">
+                              <span className="flex flex-wrap items-baseline justify-between gap-2">
+                                <span
+                                  className={`text-sm font-semibold ${
+                                    checked ? 'text-[#1B5E9A]' : 'text-[#132338]'
+                                  }`}
+                                >
+                                  {ch.index}. {ch.title}
+                                </span>
+                                <span className="text-xs font-mono tabular-nums text-[#455870] shrink-0">
+                                  {checked ? 'Selesai' : ch.durationSlot}
+                                </span>
+                              </span>
+                              <span className="block text-xs text-[#455870] mt-1 leading-relaxed">
+                                {ch.description}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+
+                {/* Infographic Formula Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {cards.map((item) => (
+                    <article
+                      key={item.id}
+                      className="bg-white border border-[#C2D6EA] rounded-xl p-4 sm:p-5 flex flex-col gap-2.5"
+                    >
+                      <div>
+                        <h3 className="font-display text-base font-bold text-[#132338]">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs text-[#455870] mt-0.5">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                      <ul className="space-y-1 text-xs sm:text-sm text-[#455870] leading-relaxed flex-1">
+                        {item.keyPoints.map((pt, i) => (
+                          <li key={i}>&bull; {pt}</li>
+                        ))}
+                      </ul>
+                      {item.formula && (
+                        <div className="p-2.5 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] font-mono text-xs font-semibold tabular-nums">
+                          {item.formula}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setActiveInfographic(item)}
+                        className="self-start inline-flex items-center gap-1.5 text-xs font-semibold text-[#1B5E9A] hover:text-[#2A72B5] cursor-pointer pt-1"
+                      >
+                        <Maximize2 className="w-3.5 h-3.5" />
+                        <span>Perbesar kartu</span>
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Full-width Primary CTA */}
+          <button
+            type="button"
+            onClick={() => onNavigate('exploration')}
+            className="w-full py-3.5 px-5 rounded-xl bg-[#1B5E9A] hover:bg-[#2A72B5] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[48px]"
+          >
+            <span>Lanjut ke Data Exploration</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
+        </div>
+      )}
+
+      {/* Enlarged Infographic Card Modal */}
       {activeInfographic && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -411,39 +570,42 @@ export function LearningRoomPage({
           aria-label={activeInfographic.title}
         >
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#132338]/60 backdrop-blur-[1px]"
             onClick={() => setActiveInfographic(null)}
             aria-hidden="true"
           />
-          <div className="relative bg-white border border-slate-200 rounded-2xl max-w-xl w-full overflow-hidden animate-panel-in">
-            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-4">
+          <div className="relative bg-white border border-[#C2D6EA] rounded-2xl max-w-xl w-full overflow-hidden animate-panel-in shadow-xl">
+            <div className="px-6 py-4 bg-[#1B5E9A] text-white flex items-center justify-between gap-4">
               <div>
-                <h3 className="font-display text-lg font-semibold">
+                <h3 className="font-display text-lg font-bold">
                   {activeInfographic.title}
                 </h3>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <p className="text-xs text-[#D4E7FA] mt-0.5">
                   {activeInfographic.subtitle}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveInfographic(null)}
-                className="w-9 h-9 rounded-lg border border-slate-700 flex items-center justify-center text-slate-200 hover:bg-slate-800 cursor-pointer"
+                className="w-9 h-9 rounded-lg border border-white/25 flex items-center justify-center text-white hover:bg-[#2A72B5] cursor-pointer"
                 aria-label="Tutup kartu"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div className="p-6 space-y-4">
-              <ul className="space-y-2.5 text-sm text-slate-700 leading-relaxed">
+              <ul className="space-y-2.5 text-sm text-[#455870] leading-relaxed">
                 {activeInfographic.keyPoints.map((pt, i) => (
-                  <li key={i} className="pb-2.5 border-b border-slate-100 last:border-b-0 last:pb-0">
+                  <li
+                    key={i}
+                    className="pb-2.5 border-b border-[#CFE2F5] last:border-b-0 last:pb-0"
+                  >
                     {pt}
                   </li>
                 ))}
               </ul>
               {activeInfographic.formula && (
-                <div className="p-4 rounded-xl bg-slate-900 text-amber-300 font-mono text-sm tabular-nums text-center">
+                <div className="p-4 rounded-xl bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] font-mono text-sm font-semibold tabular-nums text-center">
                   {activeInfographic.formula}
                 </div>
               )}

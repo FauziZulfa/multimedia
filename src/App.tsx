@@ -11,6 +11,7 @@ import {
 import { clearAppState, loadAppState, saveAppState } from './utils/storage';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
+import { BottomNav } from './components/BottomNav';
 import { FlowGuideDrawer } from './components/FlowGuideDrawer';
 import { HomePage } from './components/HomePage';
 import { LearningRoomPage } from './components/LearningRoomPage';
@@ -141,7 +142,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#EAF3FC] text-[#132338] pb-20">
       <Header
         activePage={activePage}
         onNavigate={handleNavigate}
@@ -273,6 +274,8 @@ export default function App() {
             }}
             quiz={state.quiz}
             onUpdateQuiz={handleUpdateQuiz}
+            reflection={state.reflection}
+            onUpdateReflection={handleUpdateReflection}
             onNavigate={handleNavigate}
             onNotify={showToast}
           />
@@ -292,11 +295,13 @@ export default function App() {
         onNavigate={handleNavigate}
       />
 
+      <BottomNav activePage={activePage} onNavigate={handleNavigate} />
+
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="no-print fixed bottom-5 right-5 z-50 max-w-sm bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-lg border border-slate-700 animate-panel-in"
+          className="no-print fixed bottom-20 right-5 z-50 max-w-sm bg-[#132338] text-white text-xs font-semibold px-4 py-3 rounded-lg border border-[#2A72B5] shadow-lg animate-panel-in"
         >
           {toast}
         </div>

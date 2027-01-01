@@ -13,7 +13,7 @@ import {
 } from '../types';
 
 export const ASSET_PATHS = {
-  hero: '/src/assets/images/hero_sinau_prabha_1798682080107.jpg',
+  hero: '/assets/home-hero-hub.png',
   videoCover: '/src/assets/images/learning_video_cover_1798682082118.jpg',
   mission1: '/src/assets/images/mission_data_investigator_1798682083130.jpg',
   mission2: '/src/assets/images/mission_hidden_pattern_1798682081629.jpg',

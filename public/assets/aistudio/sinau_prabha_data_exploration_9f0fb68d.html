@@ -1,0 +1,555 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SINAU PRABHA — Data Exploration</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B5E9A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#2A72B5',
+        'on-primary-container': '#F0F7FF',
+        'primary-tint': '#D4E7FA',
+        'secondary': '#3A5673',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D4E7FA',
+        'on-secondary-container': '#132338',
+        'secondary-tint': '#E1EEFA',
+        'tertiary': '#2B4C6F',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#DCEAF8',
+        'on-tertiary-container': '#132338',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#EAF3FC',
+        'on-background': '#132338',
+        'surface': '#EAF3FC',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#DCEAF8',
+        'surface-container': '#CFE2F5',
+        'surface-container-high': '#C2D9F0',
+        'surface-container-highest': '#B5D0EB',
+        'on-surface': '#132338',
+        'surface-variant': '#DCEAF8',
+        'on-surface-variant': '#455870',
+        'outline': '#586D85',
+        'outline-variant': '#C2D6EA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .bg-math-dots {
+      background-image: radial-gradient(#C2D9F0 1.25px, transparent 1.25px);
+      background-size: 16px 16px;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Mobile Header -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+        <a href="../sinau-prabha-mission-hub/SinauPrabhaMissionHub.html" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">query_stats</span>
+          </span>
+          <span class="font-headline text-title-md text-on-surface tracking-tight" data-design-text-token="title-md">SINAU PRABHA</span>
+        </a>
+        <span class="inline-flex items-center gap-gutter-xs px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface font-label text-label-sm border border-outline-variant" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-label-sm text-primary" aria-hidden="true">bar_chart</span>
+          Lab Data
+        </span>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1 pb-24">
+      <!-- Zona 1: Pilihan Pertemuan 1 & 2 + Header -->
+      <section class="bg-math-dots py-gutter-lg px-gutter-md border-b border-outline-variant flex flex-col gap-gutter-sm">
+        <!-- Pilihan Pertemuan 1 & Pertemuan 2 -->
+        <div class="grid grid-cols-2 gap-2" role="tablist" aria-label="Pilih Pertemuan">
+          <button type="button" role="tab" aria-selected="true" data-meeting="p1" class="de-meeting-tab text-left p-2.5 rounded-md border-2 border-primary bg-surface-container-lowest flex flex-col gap-0.5">
+            <span class="font-mono text-label-sm text-primary">PERTEMUAN 1</span>
+            <span class="font-label text-label-sm text-on-surface">Menyajikan Data</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-meeting="p2" class="de-meeting-tab text-left p-2.5 rounded-md border border-outline-variant bg-surface-container-lowest flex flex-col gap-0.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-mono text-label-sm text-on-surface-variant">PERTEMUAN 2</span>
+              <span class="material-symbols-outlined text-label-sm text-on-surface-variant" aria-hidden="true">lock</span>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant">Menafsirkan Data</span>
+          </button>
+        </div>
+
+        <h1 class="font-display text-display-lg-mobile text-on-surface text-balance mt-1" data-design-text-token="display-lg-mobile">
+          Data Exploration
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Judul, nama sumbu, dan skala terkunci sebagai contoh. Ubah nilai data untuk melihat tinggi batang dan garis berubah langsung.
+        </p>
+      </section>
+
+      <!-- Panel Pertemuan 2 (Terkunci) -->
+      <section id="de-panel-p2" hidden class="py-gutter-lg px-gutter-md flex flex-col gap-gutter-md">
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full bg-primary-tint text-on-surface font-label text-label-sm">Status Pertemuan 2</span>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">lock_clock</span>
+          </div>
+          <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Menafsirkan Data (Terkunci)</h2>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Eksplorasi mean, median, dan modus pada Pertemuan 2 masih terkunci oleh guru. Selesaikan latihan Pertemuan 1 terlebih dahulu.
+          </p>
+          <button type="button" id="de-back-p1" class="w-full py-2.5 rounded bg-primary text-on-primary font-label text-label-lg">
+            Kembali ke Pertemuan 1
+          </button>
+        </article>
+      </section>
+
+      <!-- Panel Pertemuan 1 -->
+      <section id="de-panel-p1" class="py-gutter-lg px-gutter-md flex flex-col gap-gutter-md">
+        <!-- Pilih Contoh Data Pertemuan 1 -->
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant tracking-wide" data-design-text-token="label-sm">PILIH CONTOH DATA PERTEMUAN 1</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-dataset="ekskul" class="de-dataset text-left p-2.5 rounded-md bg-surface-container-lowest border-2 border-primary flex flex-col gap-0.5">
+              <span class="font-mono text-label-sm text-primary">AKTIF</span>
+              <span class="font-label text-label-sm text-on-surface">Peserta Ekstrakurikuler</span>
+            </button>
+            <button type="button" data-dataset="perpus" class="de-dataset text-left p-2.5 rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-0.5">
+              <span class="font-mono text-label-sm text-on-surface-variant">CONTOH</span>
+              <span class="font-label text-label-sm text-on-surface">Pengunjung Perpustakaan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pengaturan Diagram Terkunci (Sesuai Website Asli) -->
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Identitas &amp; Skala Diagram</span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface-variant">
+              <span class="material-symbols-outlined text-label-sm" aria-hidden="true">lock</span>
+              Terkunci
+            </span>
+          </div>
+
+          <label class="flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant">Judul Diagram</span>
+            <input id="meta-title" type="text" readonly disabled class="w-full rounded bg-surface-container-low border border-outline-variant px-3 py-2 font-body text-body-md text-on-surface-variant cursor-not-allowed">
+          </label>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Sumbu Mendatar (X)</span>
+              <input id="meta-xaxis" type="text" readonly disabled class="w-full rounded bg-surface-container-low border border-outline-variant px-3 py-2 font-body text-body-md text-on-surface-variant cursor-not-allowed">
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="font-label text-label-sm text-on-surface-variant">Sumbu Tegak (Y)</span>
+              <input id="meta-yaxis" type="text" readonly disabled class="w-full rounded bg-surface-container-low border border-outline-variant px-3 py-2 font-body text-body-md text-on-surface-variant cursor-not-allowed">
+            </label>
+          </div>
+
+          <div class="rounded bg-surface-container-low border border-outline-variant p-2.5 flex flex-col gap-1.5">
+            <span class="font-label text-label-sm text-on-surface-variant">Skala sumbu tegak:</span>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="flex flex-col gap-0.5">
+                <span class="font-label text-label-sm text-on-surface-variant">Mulai dari</span>
+                <input id="meta-min" type="text" readonly disabled class="w-full rounded bg-surface-container-lowest border border-outline-variant px-2 py-1.5 font-mono text-mono-md text-on-surface-variant text-center cursor-not-allowed">
+              </label>
+              <label class="flex flex-col gap-0.5">
+                <span class="font-label text-label-sm text-on-surface-variant">Sampai</span>
+                <input id="meta-max" type="text" readonly disabled class="w-full rounded bg-surface-container-lowest border border-outline-variant px-2 py-1.5 font-mono text-mono-md text-on-surface-variant text-center cursor-not-allowed">
+              </label>
+              <label class="flex flex-col gap-0.5">
+                <span class="font-label text-label-sm text-on-surface-variant">Kelipatan</span>
+                <input id="meta-step" type="text" readonly disabled class="w-full rounded bg-surface-container-lowest border border-outline-variant px-2 py-1.5 font-mono text-mono-md text-on-surface-variant text-center cursor-not-allowed">
+              </label>
+            </div>
+          </div>
+        </article>
+
+        <!-- Editable Inputs Grid (Tinggi Batang / Titik Garis) -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Ubah Tinggi Batang &amp; Titik Garis</span>
+            <button type="button" id="de-reset-btn" class="font-label text-label-sm text-primary hover:underline">Atur ulang</button>
+          </div>
+          <div id="de-inputs" class="grid grid-cols-2 gap-gutter-sm"></div>
+        </div>
+
+        <!-- Chart Switcher -->
+        <div data-component-id="tabs-segmented" data-component-type="tabs" data-component-variant="segmented" role="tablist" class="grid grid-cols-4 gap-1 bg-surface-container-lowest p-1.5 rounded-md border border-outline-variant">
+          <button type="button" role="tab" aria-selected="true" data-chart="table" class="de-chart-tab py-1.5 rounded bg-primary text-on-primary font-label text-label-sm">Tabel</button>
+          <button type="button" role="tab" aria-selected="false" data-chart="bar" class="de-chart-tab py-1.5 rounded text-on-surface-variant font-label text-label-sm">Batang</button>
+          <button type="button" role="tab" aria-selected="false" data-chart="line" class="de-chart-tab py-1.5 rounded text-on-surface-variant font-label text-label-sm">Garis</button>
+          <button type="button" role="tab" aria-selected="false" data-chart="pie" class="de-chart-tab py-1.5 rounded text-on-surface-variant font-label text-label-sm">Lingkaran</button>
+        </div>
+
+        <!-- Output Stage (dengan Judul Diagram & Sumbu X/Y) -->
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <h2 id="de-chart-heading" class="font-headline text-title-md text-on-surface text-center" data-design-text-token="title-md">Peserta Ekstrakurikuler</h2>
+          <div id="de-stage" class="min-h-56 flex items-center justify-center"></div>
+        </div>
+
+        <!-- Stats Strip -->
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <div class="p-3 rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Total Data (n)</span>
+            <span id="de-stat-total" class="font-headline text-title-lg text-on-surface tabular-nums" data-design-text-token="title-lg">32 siswa</span>
+          </div>
+          <div class="p-3 rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-1">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Tertinggi</span>
+            <span id="de-stat-max" class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">Futsal (12)</span>
+          </div>
+        </div>
+
+        <a href="../sinau-prabha-detective-mission/SinauPrabhaDetectiveMission.html" class="w-full py-3 rounded bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-gutter-xs">
+          <span data-design-text-token="label-lg">Buka Detective Mission</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+        </a>
+      </section>
+    </main>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav aria-label="Navigasi bawah HP" class="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto bg-surface-container-lowest border-t border-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+      <a href="../sinau-prabha-mission-hub/SinauPrabhaMissionHub.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../sinau-prabha-learning-room/SinauPrabhaLearningRoom.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_circle</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Materi</span>
+      </a>
+      <a href="../sinau-prabha-data-exploration/SinauPrabhaDataExploration.html" aria-current="page" class="flex flex-col items-center justify-center py-1 rounded bg-primary-tint text-primary">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lab</span>
+      </a>
+      <a href="../sinau-prabha-detective-mission/SinauPrabhaDetectiveMission.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">search_insights</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Misi</span>
+      </a>
+      <a href="../sinau-prabha-quiz-room/SinauPrabhaQuizRoom.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Kuis</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const presets = {
+        ekskul: {
+          title: 'Peserta Ekstrakurikuler',
+          xAxis: 'Kegiatan',
+          yAxis: 'Siswa',
+          min: 0,
+          max: 20,
+          step: 5,
+          unit: 'siswa',
+          items: [
+            { label: 'Futsal', value: 12 },
+            { label: 'Pramuka', value: 10 },
+            { label: 'Paduan', value: 6 },
+            { label: 'KIR', value: 4 }
+          ]
+        },
+        perpus: {
+          title: 'Pengunjung Perpustakaan',
+          xAxis: 'Hari',
+          yAxis: 'Pengunjung',
+          min: 0,
+          max: 40,
+          step: 10,
+          unit: 'orang',
+          items: [
+            { label: 'Senin', value: 18 },
+            { label: 'Selasa', value: 24 },
+            { label: 'Rabu', value: 15 },
+            { label: 'Kamis', value: 28 }
+          ]
+        }
+      };
+
+      const palette = ['#1B5E9A', '#2A72B5', '#4A8CC7', '#7EB0DF'];
+      let activeKey = 'ekskul';
+      let activeChart = 'table';
+      let currentItems = JSON.parse(JSON.stringify(presets.ekskul.items));
+      const inputsEl = document.getElementById('de-inputs');
+      const stageEl = document.getElementById('de-stage');
+
+      function renderMetadata() {
+        const p = presets[activeKey];
+        document.getElementById('meta-title').value = p.title;
+        document.getElementById('meta-xaxis').value = p.xAxis;
+        document.getElementById('meta-yaxis').value = p.yAxis;
+        document.getElementById('meta-min').value = String(p.min);
+        document.getElementById('meta-max').value = String(p.max);
+        document.getElementById('meta-step').value = String(p.step);
+        document.getElementById('de-chart-heading').textContent = p.title;
+      }
+
+      function renderInputs() {
+        const p = presets[activeKey];
+        inputsEl.innerHTML = '';
+        currentItems.forEach(function (item, idx) {
+          const row = document.createElement('label');
+          row.className = 'flex items-center justify-between gap-2 p-2 rounded bg-surface-container-low border border-outline-variant';
+          row.innerHTML = '<span class="font-label text-label-sm text-on-surface">' + item.label + '</span>' +
+            '<input type="number" min="' + p.min + '" max="' + p.max + '" value="' + item.value + '" data-idx="' + idx + '" class="de-num-input w-14 px-1.5 py-1 rounded bg-surface-container-lowest border border-outline-variant text-right font-mono text-mono-md text-on-surface tabular-nums">';
+          inputsEl.appendChild(row);
+        });
+        inputsEl.querySelectorAll('.de-num-input').forEach(function (inp) {
+          inp.addEventListener('input', function () {
+            const idx = Number(inp.getAttribute('data-idx'));
+            currentItems[idx].value = Math.max(p.min, Math.min(p.max, Number(inp.value) || 0));
+            renderVisualization();
+          });
+        });
+      }
+
+      function buildAxesSvg(p, innerContent) {
+        const plotLeft = 44;
+        const plotRight = 296;
+        const plotTop = 18;
+        const plotBottom = 148;
+        const plotHeight = plotBottom - plotTop;
+
+        let ticksHtml = '';
+        for (let v = p.min; v <= p.max; v += p.step) {
+          const ratio = (v - p.min) / (p.max - p.min);
+          const y = plotBottom - ratio * plotHeight;
+          ticksHtml += '<line x1="' + plotLeft + '" y1="' + y.toFixed(1) + '" x2="' + plotRight + '" y2="' + y.toFixed(1) + '" stroke="#DCEAF8" stroke-width="1"/>';
+          ticksHtml += '<text x="' + (plotLeft - 6) + '" y="' + (y + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#455870" font-family="JetBrains Mono, monospace">' + v + '</text>';
+        }
+
+        const yAxisTitle = '<text x="12" y="' + ((plotTop + plotBottom) / 2) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#132338" transform="rotate(-90 12 ' + ((plotTop + plotBottom) / 2) + ')">' + p.yAxis + '</text>';
+        const xAxisTitle = '<text x="' + ((plotLeft + plotRight) / 2) + '" y="182" text-anchor="middle" font-size="10" font-weight="600" fill="#132338">' + p.xAxis + '</text>';
+        const axesLines =
+          '<line x1="' + plotLeft + '" y1="' + plotTop + '" x2="' + plotLeft + '" y2="' + plotBottom + '" stroke="#586D85" stroke-width="1.5"/>' +
+          '<line x1="' + plotLeft + '" y1="' + plotBottom + '" x2="' + plotRight + '" y2="' + plotBottom + '" stroke="#586D85" stroke-width="1.5"/>';
+
+        return '<svg viewBox="0 0 310 190" class="w-full h-52">' + ticksHtml + axesLines + innerContent + yAxisTitle + xAxisTitle + '</svg>';
+      }
+
+      function renderVisualization() {
+        const p = presets[activeKey];
+        const total = currentItems.reduce(function (s, it) { return s + it.value; }, 0);
+        const maxItem = currentItems.reduce(function (b, it) { return it.value > b.value ? it : b; }, currentItems[0]);
+        document.getElementById('de-stat-total').textContent = total + ' ' + p.unit;
+        document.getElementById('de-stat-max').textContent = maxItem.label + ' (' + maxItem.value + ')';
+
+        if (activeChart === 'table') {
+          const rows = currentItems.map(function (it) {
+            const pct = total > 0 ? ((it.value / total) * 100).toFixed(0) : '0';
+            const deg = total > 0 ? ((it.value / total) * 360).toFixed(0) : '0';
+            return '<tr class="border-b border-surface-container"><td class="py-2 px-2 font-label">' + it.label + '</td><td class="py-2 px-2 text-right font-mono text-primary">' + it.value + '</td><td class="py-2 px-2 text-right font-mono">' + pct + '%</td><td class="py-2 px-2 text-right font-mono">' + deg + '°</td></tr>';
+          }).join('');
+          stageEl.innerHTML = '<table class="w-full text-left text-body-md tabular-nums"><thead><tr class="border-b border-outline-variant text-label-sm text-on-surface-variant"><th class="py-2 px-2">' + p.xAxis + '</th><th class="py-2 px-2 text-right">' + p.yAxis + '</th><th class="py-2 px-2 text-right">%</th><th class="py-2 px-2 text-right">Sudut</th></tr></thead><tbody>' + rows + '</tbody></table>';
+        } else if (activeChart === 'bar') {
+          const plotBottom = 148;
+          const plotHeight = 130;
+          const slotW = (296 - 44) / currentItems.length;
+          const barW = Math.min(34, slotW * 0.56);
+          const barsSvg = currentItems.map(function (it, idx) {
+            const ratio = Math.max(0, Math.min(1, (it.value - p.min) / (p.max - p.min)));
+            const h = Math.max(2, ratio * plotHeight);
+            const cx = 44 + slotW * (idx + 0.5);
+            const x = cx - barW / 2;
+            const y = plotBottom - h;
+            return '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4" fill="' + palette[idx % palette.length] + '"/>' +
+              '<text x="' + cx.toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#132338" font-family="JetBrains Mono, monospace">' + it.value + '</text>' +
+              '<text x="' + cx.toFixed(1) + '" y="164" text-anchor="middle" font-size="10" fill="#455870">' + it.label + '</text>';
+          }).join('');
+          stageEl.innerHTML = buildAxesSvg(p, barsSvg);
+        } else if (activeChart === 'line') {
+          const plotBottom = 148;
+          const plotHeight = 130;
+          const slotW = (296 - 44) / currentItems.length;
+          const pts = currentItems.map(function (it, idx) {
+            const ratio = Math.max(0, Math.min(1, (it.value - p.min) / (p.max - p.min)));
+            return {
+              x: 44 + slotW * (idx + 0.5),
+              y: plotBottom - ratio * plotHeight,
+              label: it.label,
+              val: it.value
+            };
+          });
+          const poly = pts.map(function (pt) { return pt.x.toFixed(1) + ',' + pt.y.toFixed(1); }).join(' ');
+          const dots = pts.map(function (pt) {
+            return '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="4.5" fill="#1B5E9A" stroke="#FFFFFF" stroke-width="1.5"/>' +
+              '<text x="' + pt.x.toFixed(1) + '" y="' + (pt.y - 8).toFixed(1) + '" text-anchor="middle" font-size="10" font-weight="600" fill="#132338" font-family="JetBrains Mono, monospace">' + pt.val + '</text>' +
+              '<text x="' + pt.x.toFixed(1) + '" y="164" text-anchor="middle" font-size="10" fill="#455870">' + pt.label + '</text>';
+          }).join('');
+          stageEl.innerHTML = buildAxesSvg(p, '<polyline fill="none" stroke="#1B5E9A" stroke-width="2.5" points="' + poly + '"/>' + dots);
+        } else {
+          let startAngle = -90;
+          const slices = currentItems.map(function (it, idx) {
+            const angle = total > 0 ? (it.value / total) * 360 : 90;
+            const endAngle = startAngle + angle;
+            const x1 = 70 + 56 * Math.cos((Math.PI * startAngle) / 180);
+            const y1 = 70 + 56 * Math.sin((Math.PI * startAngle) / 180);
+            const x2 = 70 + 56 * Math.cos((Math.PI * endAngle) / 180);
+            const y2 = 70 + 56 * Math.sin((Math.PI * endAngle) / 180);
+            const large = angle > 180 ? 1 : 0;
+            const d = 'M70 70 L' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' A56 56 0 ' + large + ' 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + ' Z';
+            startAngle = endAngle;
+            return '<path d="' + d + '" fill="' + palette[idx % palette.length] + '" stroke="#FFFFFF" stroke-width="2"/>';
+          }).join('');
+          const legend = currentItems.map(function (it, idx) {
+            const pct = total > 0 ? ((it.value / total) * 100).toFixed(0) : '0';
+            return '<div class="flex items-center gap-2 text-label-sm"><span class="w-2.5 h-2.5 rounded-sm" style="background:' + palette[idx % palette.length] + ';"></span><span>' + it.label + ' (' + pct + '%)</span></div>';
+          }).join('');
+          stageEl.innerHTML = '<div class="flex items-center gap-4"><svg viewBox="0 0 140 140" class="w-32 h-32 shrink-0">' + slices + '</svg><div class="flex flex-col gap-1.5">' + legend + '</div></div>';
+        }
+      }
+
+      document.querySelectorAll('.de-meeting-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const m = tab.getAttribute('data-meeting');
+          document.querySelectorAll('.de-meeting-tab').forEach(function (t) {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('border-2', active);
+            t.classList.toggle('border-primary', active);
+            t.classList.toggle('border', !active);
+            t.classList.toggle('border-outline-variant', !active);
+          });
+          document.getElementById('de-panel-p1').hidden = m !== 'p1';
+          document.getElementById('de-panel-p2').hidden = m !== 'p2';
+        });
+      });
+
+      document.getElementById('de-back-p1').addEventListener('click', function () {
+        const p1Btn = document.querySelector('.de-meeting-tab[data-meeting="p1"]');
+        if (p1Btn) p1Btn.click();
+      });
+
+      document.querySelectorAll('.de-dataset').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.de-dataset').forEach(function (b) {
+            b.classList.remove('border-2', 'border-primary');
+            b.classList.add('border', 'border-outline-variant');
+            b.querySelector('span:first-child').textContent = 'CONTOH';
+            b.querySelector('span:first-child').className = 'font-mono text-label-sm text-on-surface-variant';
+          });
+          btn.classList.add('border-2', 'border-primary');
+          btn.classList.remove('border-outline-variant');
+          btn.querySelector('span:first-child').textContent = 'AKTIF';
+          btn.querySelector('span:first-child').className = 'font-mono text-label-sm text-primary';
+          activeKey = btn.getAttribute('data-dataset');
+          currentItems = JSON.parse(JSON.stringify(presets[activeKey].items));
+          renderMetadata();
+          renderInputs();
+          renderVisualization();
+        });
+      });
+
+      document.querySelectorAll('.de-chart-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.de-chart-tab').forEach(function (b) {
+            b.setAttribute('aria-selected', 'false');
+            b.classList.remove('bg-primary', 'text-on-primary');
+            b.classList.add('text-on-surface-variant');
+          });
+          btn.setAttribute('aria-selected', 'true');
+          btn.classList.add('bg-primary', 'text-on-primary');
+          btn.classList.remove('text-on-surface-variant');
+          activeChart = btn.getAttribute('data-chart');
+          renderVisualization();
+        });
+      });
+
+      document.getElementById('de-reset-btn').addEventListener('click', function () {
+        currentItems = JSON.parse(JSON.stringify(presets[activeKey].items));
+        renderInputs();
+        renderVisualization();
+      });
+
+      renderMetadata();
+      renderInputs();
+      renderVisualization();
+    })();
+  </script>
+
+
+</body></html>

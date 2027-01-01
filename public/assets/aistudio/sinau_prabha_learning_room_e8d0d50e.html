@@ -1,0 +1,378 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SINAU PRABHA — Learning Room</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1B5E9A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#2A72B5',
+        'on-primary-container': '#F0F7FF',
+        'primary-tint': '#D4E7FA',
+        'secondary': '#3A5673',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D4E7FA',
+        'on-secondary-container': '#132338',
+        'secondary-tint': '#E1EEFA',
+        'tertiary': '#2B4C6F',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#DCEAF8',
+        'on-tertiary-container': '#132338',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'background': '#EAF3FC',
+        'on-background': '#132338',
+        'surface': '#EAF3FC',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#DCEAF8',
+        'surface-container': '#CFE2F5',
+        'surface-container-high': '#C2D9F0',
+        'surface-container-highest': '#B5D0EB',
+        'on-surface': '#132338',
+        'surface-variant': '#DCEAF8',
+        'on-surface-variant': '#455870',
+        'outline': '#586D85',
+        'outline-variant': '#C2D6EA',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Bricolage Grotesque"', 'sans-serif'],
+        'headline': ['"Bricolage Grotesque"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Manrope"', 'sans-serif'],
+        'label': ['"Manrope"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .bg-math-dots {
+      background-image: radial-gradient(#C2D9F0 1.25px, transparent 1.25px);
+      background-size: 16px 16px;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Compact Mobile Header -->
+    <header class="sticky top-0 z-30 bg-surface-container-lowest border-b border-outline-variant">
+      <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+        <a href="../sinau-prabha-mission-hub/SinauPrabhaMissionHub.html" class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-primary text-on-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">query_stats</span>
+          </span>
+          <span class="font-headline text-title-md text-on-surface tracking-tight" data-design-text-token="title-md">SINAU PRABHA</span>
+        </a>
+        <span class="inline-flex items-center gap-gutter-xs px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface font-label text-label-sm border border-outline-variant" data-design-text-token="label-sm">
+          <span class="material-symbols-outlined text-label-sm text-primary" aria-hidden="true">play_circle</span>
+          Materi P1
+        </span>
+      </div>
+    </header>
+
+    <main id="top" class="flex-1 pb-24">
+      <!-- Zona 1: Pilihan Pertemuan 1 & 2 + Header -->
+      <section class="bg-math-dots py-gutter-lg px-gutter-md border-b border-outline-variant flex flex-col gap-gutter-sm">
+        <div class="grid grid-cols-2 gap-2" role="tablist" aria-label="Pilih Pertemuan">
+          <button type="button" role="tab" aria-selected="true" data-meeting="p1" class="lr-meeting-tab text-left p-2.5 rounded-md border-2 border-primary bg-surface-container-lowest flex flex-col gap-0.5">
+            <span class="font-mono text-label-sm text-primary">PERTEMUAN 1</span>
+            <span class="font-label text-label-sm text-on-surface">Menyajikan Data</span>
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-meeting="p2" class="lr-meeting-tab text-left p-2.5 rounded-md border border-outline-variant bg-surface-container-lowest flex flex-col gap-0.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-mono text-label-sm text-on-surface-variant">PERTEMUAN 2</span>
+              <span class="material-symbols-outlined text-label-sm text-on-surface-variant" aria-hidden="true">lock</span>
+            </div>
+            <span class="font-label text-label-sm text-on-surface-variant">Menafsirkan Data</span>
+          </button>
+        </div>
+
+        <h1 class="font-display text-display-lg-mobile text-on-surface text-balance mt-1" data-design-text-token="display-lg-mobile">
+          Learning Room
+        </h1>
+        <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+          Tonton 1 video penjelasan utama Pertemuan 1 di bawah ini, lalu baca 4 kartu ringkasan cepatnya.
+        </p>
+      </section>
+
+      <!-- Panel Pertemuan 2 (Terkunci) -->
+      <section id="lr-panel-p2" hidden class="py-gutter-lg px-gutter-md flex flex-col gap-gutter-md">
+        <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-0.5 rounded-full bg-primary-tint text-on-surface font-label text-label-sm">Status Pertemuan 2</span>
+            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">lock_clock</span>
+          </div>
+          <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Menafsirkan Data (Terkunci)</h2>
+          <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Video materi Mean, Median, dan Modus untuk Pertemuan 2 masih terkunci oleh guru. Selesaikan materi Pertemuan 1 terlebih dahulu.
+          </p>
+          <button type="button" id="lr-back-p1" class="w-full py-2.5 rounded bg-primary text-on-primary font-label text-label-lg">
+            Kembali ke Pertemuan 1
+          </button>
+        </article>
+      </section>
+
+      <!-- Panel Pertemuan 1 -->
+      <div id="lr-panel-p1">
+        <!-- Zona 2: 1 Video Utama Pertemuan 1 -->
+        <section class="py-gutter-lg px-gutter-md border-b border-outline-variant flex flex-col gap-gutter-md">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">Video Materi Pertemuan 1</h2>
+              <span class="px-2.5 py-0.5 rounded-full bg-primary-tint text-primary font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">08:30</span>
+            </div>
+
+            <!-- Single Video Stage -->
+            <div class="bg-primary-tint border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-md">
+              <div class="bg-surface-container-lowest border border-outline-variant rounded p-gutter-md flex flex-col items-center justify-center gap-gutter-sm min-h-40 text-center">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-10 h-10 rounded-full bg-primary text-on-primary inline-flex items-center justify-center">
+                    <span id="lr-play-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">play_arrow</span>
+                  </span>
+                  <span class="w-10 h-10 rounded-full bg-primary-tint text-primary inline-flex items-center justify-center">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bar_chart</span>
+                  </span>
+                </div>
+                <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Cara Mengubah Data Mentah Jadi Diagram</p>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Mencakup Tabel Frekuensi, Batang, Garis &amp; Lingkaran</p>
+              </div>
+
+              <div class="flex items-center gap-gutter-sm">
+                <button type="button" id="lr-play-btn" class="px-3 py-1.5 rounded bg-primary text-on-primary font-label text-label-sm shrink-0">
+                  <span id="lr-play-label" data-design-text-token="label-sm">Putar Video</span>
+                </button>
+                <div class="flex-1 h-2 rounded-full bg-surface-container-lowest overflow-hidden border border-outline-variant">
+                  <div id="lr-progress-bar" class="h-full w-1/4 bg-primary rounded-full"></div>
+                </div>
+                <span id="lr-time-now" class="font-mono text-label-sm text-primary tabular-nums" data-design-text-token="label-sm">02:10</span>
+              </div>
+            </div>
+
+            <button type="button" id="lr-mark-done" class="w-full py-2.5 rounded border border-outline-variant bg-surface-container-low text-on-surface font-label text-label-lg flex items-center justify-center gap-gutter-xs">
+              <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">check_circle</span>
+              <span id="lr-mark-label" data-design-text-token="label-lg">Tandai Sudah Menonton Video</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Zona 3: 4 Kartu Ringkasan Singkat -->
+        <section class="py-gutter-lg px-gutter-md flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Ringkasan 4 Bentuk Data</h2>
+
+          <div class="grid grid-cols-1 gap-gutter-sm">
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex items-start gap-gutter-md">
+              <span class="w-9 h-9 rounded bg-primary-tint text-primary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">table_chart</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">1. Tabel Frekuensi</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Mengelompokkan data mentah berulang agar jumlah tiap kategori langsung terlihat.</p>
+              </div>
+            </article>
+
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex items-start gap-gutter-md">
+              <span class="w-9 h-9 rounded bg-primary-tint text-primary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">2. Diagram Batang</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Membandingkan beberapa kategori terpisah lewat tinggi batang.</p>
+              </div>
+            </article>
+
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex items-start gap-gutter-md">
+              <span class="w-9 h-9 rounded bg-primary-tint text-primary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">show_chart</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">3. Diagram Garis</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Menunjukkan naik-turunnya data dari waktu ke waktu secara berurutan.</p>
+              </div>
+            </article>
+
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex items-start gap-gutter-md">
+              <span class="w-9 h-9 rounded bg-primary-tint text-primary inline-flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">pie_chart</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">4. Diagram Lingkaran</h3>
+                <p class="font-body text-body-md text-on-surface-variant" data-design-text-token="body-md">Rumus cepat: Persen = (f/n) × 100% · Sudut = (f/n) × 360°.</p>
+              </div>
+            </article>
+          </div>
+
+          <a href="../sinau-prabha-data-exploration/SinauPrabhaDataExploration.html" class="w-full py-3 rounded bg-primary text-on-primary font-label text-label-lg flex items-center justify-center gap-gutter-xs">
+            <span data-design-text-token="label-lg">Lanjut ke Lab Eksplorasi</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </section>
+      </div>
+    </main>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav aria-label="Navigasi bawah HP" class="fixed bottom-0 inset-x-0 z-40 max-w-md mx-auto bg-surface-container-lowest border-t border-outline-variant px-2 py-1.5 grid grid-cols-5 gap-1">
+      <a href="../sinau-prabha-mission-hub/SinauPrabhaMissionHub.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Home</span>
+      </a>
+      <a href="../sinau-prabha-learning-room/SinauPrabhaLearningRoom.html" aria-current="page" class="flex flex-col items-center justify-center py-1 rounded bg-primary-tint text-primary">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_circle</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Materi</span>
+      </a>
+      <a href="../sinau-prabha-data-exploration/SinauPrabhaDataExploration.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Lab</span>
+      </a>
+      <a href="../sinau-prabha-detective-mission/SinauPrabhaDetectiveMission.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">search_insights</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Misi</span>
+      </a>
+      <a href="../sinau-prabha-quiz-room/SinauPrabhaQuizRoom.html" class="flex flex-col items-center justify-center py-1 rounded text-on-surface-variant">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">quiz</span>
+        <span class="font-label text-label-sm" data-design-text-token="label-sm">Kuis</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.lr-meeting-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const m = tab.getAttribute('data-meeting');
+          document.querySelectorAll('.lr-meeting-tab').forEach(function (t) {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('border-2', active);
+            t.classList.toggle('border-primary', active);
+            t.classList.toggle('border', !active);
+            t.classList.toggle('border-outline-variant', !active);
+          });
+          document.getElementById('lr-panel-p1').hidden = m !== 'p1';
+          document.getElementById('lr-panel-p2').hidden = m !== 'p2';
+        });
+      });
+
+      const backP1 = document.getElementById('lr-back-p1');
+      if (backP1) {
+        backP1.addEventListener('click', function () {
+          const p1Btn = document.querySelector('.lr-meeting-tab[data-meeting="p1"]');
+          if (p1Btn) p1Btn.click();
+        });
+      }
+
+      let playing = false;
+      const playBtn = document.getElementById('lr-play-btn');
+      const playLabel = document.getElementById('lr-play-label');
+      const playIcon = document.getElementById('lr-play-icon');
+      const progressBar = document.getElementById('lr-progress-bar');
+      const timeNow = document.getElementById('lr-time-now');
+
+      if (playBtn) {
+        playBtn.addEventListener('click', function () {
+          playing = !playing;
+          if (playIcon) playIcon.textContent = playing ? 'pause' : 'play_arrow';
+          if (playLabel) playLabel.textContent = playing ? 'Jeda Video' : 'Putar Video';
+          if (progressBar) progressBar.style.width = playing ? '68%' : '25%';
+          if (timeNow) timeNow.textContent = playing ? '05:45' : '02:10';
+        });
+      }
+
+      const markBtn = document.getElementById('lr-mark-done');
+      const markLabel = document.getElementById('lr-mark-label');
+      let done = false;
+      try { done = localStorage.getItem('sinau_lr_p1_video') === '1'; } catch (e) {}
+
+      function syncMark() {
+        if (markLabel) markLabel.textContent = done ? 'Video Pertemuan 1 Selesai!' : 'Tandai Sudah Menonton Video';
+        if (markBtn) {
+          markBtn.classList.toggle('bg-primary-tint', done);
+          markBtn.classList.toggle('text-primary', done);
+        }
+      }
+      syncMark();
+
+      if (markBtn) {
+        markBtn.addEventListener('click', function () {
+          done = !done;
+          try { localStorage.setItem('sinau_lr_p1_video', done ? '1' : '0'); } catch (e) {}
+          syncMark();
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

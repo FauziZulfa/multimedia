@@ -3,17 +3,15 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
-  CheckSquare,
   ChevronRight,
-  Circle,
-  Clock,
   Download,
-  FolderOpen,
   Layers,
   ListTree,
   Lock,
+  PieChart,
+  ReceiptText,
   Search,
-  Square,
+  Thermometer,
   X,
 } from 'lucide-react';
 import { INVESTIGATION_STEPS, MISSIONS } from '../data/defaults';
@@ -34,7 +32,6 @@ import {
   InteractiveDiagramField,
   isDiagramFilled,
 } from './DiagramBuilders';
-import { MeetingSwitcher } from './MeetingGate';
 
 interface DetectiveMissionPageProps {
   activeMeeting: MeetingNumber;
@@ -124,65 +121,66 @@ function computeMissionStatus(
   return 'not_started';
 }
 
-function getCheckedSummary(
+function getMissionDoneCount(
   mission: MissionDefinition,
   progress: MissionProgress
-): { done: number; total: number; label: string } {
+): { done: number; total: number; shortCounter: string } {
   if (mission.parts && mission.parts.length > 0) {
-    const partSummaries = mission.parts.map((part) => {
+    const done = mission.parts.reduce((acc, part) => {
       const cl = getPartChecklist(progress, part.id);
-      const count = INVESTIGATION_STEPS.filter((s) => cl[s.key]).length;
-      const short = part.label.replace(/^Bagian\s+/i, '');
-      return { count, short };
-    });
-    const done = partSummaries.reduce((acc, p) => acc + p.count, 0);
+      return acc + INVESTIGATION_STEPS.filter((s) => cl[s.key]).length;
+    }, 0);
     const total = mission.parts.length * INVESTIGATION_STEPS.length;
-    const label = partSummaries.map((p) => `${p.short}: ${p.count}/4`).join(' · ');
-    return { done, total, label };
+    return { done, total, shortCounter: `${done}/${total}` };
   }
   const done = INVESTIGATION_STEPS.filter((s) => progress.checklist[s.key]).length;
-  return { done, total: 4, label: `Centang: ${done}/4` };
+  return { done, total: 4, shortCounter: `${done}/4` };
 }
 
-function getStatusMeta(status: MissionStatus) {
-  if (status === 'completed') {
-    return { label: 'Selesai', icon: CheckCircle2, textClass: 'text-emerald-700' };
-  }
-  if (status === 'in_progress') {
-    return { label: 'Dikerjakan', icon: Clock, textClass: 'text-amber-700' };
-  }
-  return { label: 'Belum', icon: Circle, textClass: 'text-slate-500' };
+function getBadgeLabel(status: MissionStatus) {
+  if (status === 'completed') return 'Selesai';
+  if (status === 'in_progress') return 'Proses';
+  return 'Belum';
+}
+
+function getMissionIcon(missionId: string) {
+  if (missionId === 'misi-1') return ReceiptText;
+  if (missionId === 'misi-2') return Thermometer;
+  if (missionId === 'misi-3') return PieChart;
+  return Search;
 }
 
 function EvidenceTables({ tables }: { tables: MissionCaseTable[] }) {
   return (
-    <>
+    <div className="space-y-4">
       {tables.map((table, tIdx) => {
         const isWide = table.headers.length > 4;
         return (
-          <div key={tIdx} className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-slate-200">
-              <h3 className="font-display text-sm sm:text-base font-semibold text-slate-900">
+          <div key={tIdx} className="space-y-2">
+            <div>
+              <h3 className="text-sm font-semibold text-[#132338]">
                 {table.title}
               </h3>
-              {table.caption && <p className="text-xs text-slate-500 mt-0.5">{table.caption}</p>}
+              {table.caption && (
+                <p className="text-xs text-[#455870] mt-0.5">{table.caption}</p>
+              )}
             </div>
 
             {isWide ? (
               <>
                 {/* Mobile view: compact grid cards — zero horizontal scrolling */}
-                <div className="sm:hidden p-3 space-y-3">
+                <div className="sm:hidden p-2.5 bg-[#DCEAF8] border border-[#C2D6EA] rounded-lg space-y-2.5">
                   {table.rows.length === 1 && table.headers.length === 10 ? (
                     <div className="grid grid-cols-5 gap-1.5">
                       {table.headers.map((h, idx) => (
                         <div
                           key={idx}
-                          className="border border-slate-200 rounded-lg bg-slate-50 px-1.5 py-2 text-center"
+                          className="border border-[#C2D6EA] rounded bg-white px-1.5 py-2 text-center"
                         >
-                          <span className="block text-[10px] font-mono text-slate-500 leading-none">
+                          <span className="block text-[10px] font-dm-mono text-[#455870] leading-none">
                             {h}
                           </span>
-                          <span className="block text-sm font-semibold text-slate-900 mt-1 tabular-nums">
+                          <span className="block text-sm font-semibold text-[#132338] mt-1 tabular-nums font-dm-mono">
                             {table.rows[0][idx]}
                           </span>
                         </div>
@@ -190,19 +188,20 @@ function EvidenceTables({ tables }: { tables: MissionCaseTable[] }) {
                     </div>
                   ) : table.rows.length === 1 ? (
                     <div className="space-y-2">
-                      <p className="text-[11px] font-medium text-slate-600">
-                        {table.headers[0]} · <span className="text-slate-900 font-semibold">{table.rows[0][0]}</span>
+                      <p className="text-[11px] font-semibold text-[#455870]">
+                        {table.headers[0]} ·{' '}
+                        <span className="text-[#132338]">{table.rows[0][0]}</span>
                       </p>
                       <div className="grid grid-cols-4 gap-1.5">
                         {table.headers.slice(1).map((h, idx) => (
                           <div
                             key={idx}
-                            className="border border-slate-200 rounded-lg bg-slate-50 px-1.5 py-2 text-center"
+                            className="border border-[#C2D6EA] rounded bg-white px-1.5 py-2 text-center"
                           >
-                            <span className="block text-[10px] font-mono text-slate-500 leading-tight">
+                            <span className="block text-[10px] font-dm-mono text-[#455870] leading-tight">
                               {h}
                             </span>
-                            <span className="block text-sm font-semibold text-slate-900 mt-1 tabular-nums">
+                            <span className="block text-sm font-semibold text-[#132338] mt-1 tabular-nums font-dm-mono">
                               {table.rows[0][idx + 1]}
                             </span>
                           </div>
@@ -211,20 +210,23 @@ function EvidenceTables({ tables }: { tables: MissionCaseTable[] }) {
                     </div>
                   ) : (
                     table.rows.map((row, rIdx) => (
-                      <div key={rIdx} className="border border-slate-200 rounded-lg overflow-hidden">
-                        <div className="bg-slate-50 px-3 py-1.5 border-b border-slate-200 text-xs font-semibold text-slate-800">
+                      <div
+                        key={rIdx}
+                        className="border border-[#C2D6EA] rounded-md overflow-hidden bg-white"
+                      >
+                        <div className="bg-[#CFE2F5] px-3 py-1.5 border-b border-[#C2D6EA] text-xs font-semibold text-[#132338]">
                           {row[0]}
                         </div>
                         <div className="grid grid-cols-5 gap-1 p-2">
                           {table.headers.slice(1).map((h, idx) => (
                             <div
                               key={idx}
-                              className="rounded bg-slate-50 border border-slate-100 px-1 py-1.5 text-center"
+                              className="rounded bg-[#EAF3FC] border border-[#C2D6EA] px-1 py-1.5 text-center"
                             >
-                              <span className="block text-[10px] font-mono text-slate-500 leading-none">
+                              <span className="block text-[10px] font-dm-mono text-[#455870] leading-none">
                                 {h}
                               </span>
-                              <span className="block text-xs font-semibold text-slate-900 mt-1 tabular-nums">
+                              <span className="block text-xs font-semibold text-[#132338] mt-1 tabular-nums font-dm-mono">
                                 {row[idx + 1]}
                               </span>
                             </div>
@@ -236,68 +238,87 @@ function EvidenceTables({ tables }: { tables: MissionCaseTable[] }) {
                 </div>
 
                 {/* Desktop/tablet view: standard horizontal table */}
-                <div className="hidden sm:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-sm">
+                <div className="hidden sm:block overflow-x-auto bg-[#DCEAF8] border border-[#C2D6EA] rounded-lg">
+                  <table className="w-full text-left border-collapse text-sm tabular-nums">
                     <thead>
-                      <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                      <tr className="border-b border-[#C2D6EA] text-xs font-semibold text-[#455870]">
                         {table.headers.map((h, hIdx) => (
-                          <th key={hIdx} className="py-2.5 px-3.5 font-semibold whitespace-nowrap">
+                          <th key={hIdx} className="py-2.5 px-3.5 whitespace-nowrap">
                             {h}
                           </th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {table.rows.map((row, rIdx) => (
-                        <tr
-                          key={rIdx}
-                          className={
-                            row[0].toLowerCase() === 'total' ? 'bg-amber-50 font-semibold' : ''
-                          }
-                        >
-                          {row.map((cell, cIdx) => (
-                            <td key={cIdx} className="py-2.5 px-3.5 text-slate-800">
-                              {cell}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
+                    <tbody className="divide-y divide-[#C2D6EA]">
+                      {table.rows.map((row, rIdx) => {
+                        const isTotal = row[0].toLowerCase() === 'total';
+                        return (
+                          <tr
+                            key={rIdx}
+                            className={isTotal ? 'bg-[#CFE2F5] font-bold' : ''}
+                          >
+                            {row.map((cell, cIdx) => (
+                              <td
+                                key={cIdx}
+                                className={`py-2 px-3.5 text-[#132338] ${
+                                  cIdx === 0 && !isTotal ? 'font-dm-mono text-[13px]' : ''
+                                }`}
+                              >
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
               </>
             ) : (
-              <div className="w-full">
-                <table className="w-full text-left border-collapse text-xs sm:text-sm table-fixed">
+              <div className="w-full bg-[#DCEAF8] border border-[#C2D6EA] rounded-lg overflow-hidden">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm tabular-nums table-fixed">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-slate-700">
+                    <tr className="border-b border-[#C2D6EA] text-xs font-semibold text-[#455870]">
                       {table.headers.map((h, hIdx) => (
                         <th
                           key={hIdx}
-                          className={`py-2 px-3 sm:px-4 font-semibold break-words ${
-                            hIdx === 0 && table.headers.length === 2 ? 'w-[38%] sm:w-[28%]' : ''
-                          }`}
+                          className={`py-2 px-3 break-words ${
+                            hIdx === 0 && table.headers.length === 2
+                              ? 'w-[28%] sm:w-[22%]'
+                              : ''
+                          } ${hIdx === table.headers.length - 1 && table.headers.length === 2 ? 'text-left' : ''}`}
                         >
                           {h}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {table.rows.map((row, rIdx) => (
-                      <tr
-                        key={rIdx}
-                        className={
-                          row[0].toLowerCase() === 'total' ? 'bg-amber-50 font-semibold' : ''
-                        }
-                      >
-                        {row.map((cell, cIdx) => (
-                          <td key={cIdx} className="py-2 px-3 sm:px-4 text-slate-800 break-words">
-                            {cell}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
+                  <tbody className="divide-y divide-[#C2D6EA]">
+                    {table.rows.map((row, rIdx) => {
+                      const isTotal = row[0].toLowerCase() === 'total';
+                      return (
+                        <tr
+                          key={rIdx}
+                          className={isTotal ? 'bg-[#CFE2F5] font-bold' : ''}
+                        >
+                          {row.map((cell, cIdx) => {
+                            const isNumericOnly = /^\d+([.,]\d+)?(%|°C)?$/.test(
+                              cell.trim()
+                            );
+                            return (
+                              <td
+                                key={cIdx}
+                                className={`py-1.5 px-3 text-[#132338] break-words ${
+                                  isNumericOnly ? 'font-dm-mono text-[13px]' : ''
+                                }`}
+                              >
+                                {cell}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -305,7 +326,7 @@ function EvidenceTables({ tables }: { tables: MissionCaseTable[] }) {
           </div>
         );
       })}
-    </>
+    </div>
   );
 }
 
@@ -313,7 +334,6 @@ export function DetectiveMissionPage({
   activeMeeting,
   meeting2Unlocked,
   onSelectMeeting,
-  onToggleMeeting2Unlock,
   showTeacherKeys: _showTeacherKeys,
   onToggleTeacherKeys: _onToggleTeacherKeys,
   groupName: _groupName,
@@ -334,6 +354,7 @@ export function DetectiveMissionPage({
   const [selectedPartId, setSelectedPartId] = useState<string>('part-a');
   const [activeStepKey, setActiveStepKey] = useState<InvestigationStepKey>('understand');
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
 
   const missionTopRef = useRef<HTMLDivElement | null>(null);
   const workspaceTopRef = useRef<HTMLDivElement | null>(null);
@@ -373,7 +394,11 @@ export function DetectiveMissionPage({
     if (shouldScroll) scrollToRef(missionTopRef);
   };
 
-  const switchPart = (partId: string, stepKey: InvestigationStepKey = 'understand', shouldScroll = false) => {
+  const switchPart = (
+    partId: string,
+    stepKey: InvestigationStepKey = 'understand',
+    shouldScroll = false
+  ) => {
     setSelectedPartId(partId);
     setActiveStepKey(stepKey);
     if (shouldScroll) scrollToRef(missionTopRef);
@@ -474,6 +499,24 @@ export function DetectiveMissionPage({
     (m) => computeMissionStatus(m, missionsProgress[m.id]) === 'completed'
   ).length;
 
+  const totalAnsweredMeeting = visibleMissions.reduce((acc, m) => {
+    const prog = missionsProgress[m.id];
+    const qa = prog?.questionAnswers || {};
+    const dgs = prog?.diagrams || {};
+    const qIds = getMissionQuestionIds(m);
+    return (
+      acc +
+      qIds.filter(
+        (id) => (qa[id] || '').trim().length > 0 || isDiagramFilled(dgs[id])
+      ).length
+    );
+  }, 0);
+
+  const totalQuestionsMeeting = visibleMissions.reduce(
+    (acc, m) => acc + getMissionQuestionIds(m).length,
+    0
+  );
+
   const currentPartIdx =
     hasParts && mission.parts && activePart
       ? mission.parts.findIndex((p) => p.id === activePart.id)
@@ -483,562 +526,628 @@ export function DetectiveMissionPage({
   const hasPrevPart = hasParts && currentPartIdx > 0;
   const hasNextMission = currentMissionIdx < visibleMissions.length - 1;
   const activeStepMeta = INVESTIGATION_STEPS[currentStepIdx];
+  const ActiveMissionIcon = getMissionIcon(mission.id);
+  const isCurrentStageDone = activeChecklist[activeStepKey];
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-4 space-y-4 sm:space-y-5 animate-panel-in print-only-full">
-      {/* Sticky quick-jump location bar — stays reachable while scrolling */}
-      <div className="no-print sticky top-16 z-30 -mx-3 sm:-mx-6 lg:-mx-8 px-3 sm:px-6 lg:px-8 py-2 bg-white/95 backdrop-blur-sm border-b border-slate-200 shadow-xs">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1 text-[11px] sm:text-xs font-mono text-slate-600 min-w-0">
-            <span className="font-bold text-slate-900">P{activeMeeting}</span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="font-bold text-amber-800">{mission.caseCode}</span>
+    <div className="min-h-full bg-[#EAF3FC] text-[#132338] font-dm-body -mb-16 pb-20 animate-panel-in print-only-full">
+      {/* Compact Sticky Sub-Header matching prototype */}
+      <div className="no-print sticky top-16 z-30 bg-white border-b border-[#C2D6EA]">
+        <div className="max-w-4xl mx-auto px-4 h-12 sm:h-14 flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1 text-[11px] sm:text-xs font-dm-mono text-[#455870] min-w-0">
+            <span className="font-semibold text-[#132338]">P{activeMeeting}</span>
+            <ChevronRight className="w-3.5 h-3.5 text-[#586D85] shrink-0" />
+            <span className="font-semibold text-[#1B5E9A]">{mission.caseCode}</span>
             {activePart && (
               <>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span className="font-semibold text-slate-800">
+                <ChevronRight className="w-3.5 h-3.5 text-[#586D85] shrink-0" />
+                <span className="font-semibold text-[#132338]">
                   {activePart.label.replace(/^Bagian\s+/i, 'Bag. ')}
                 </span>
               </>
             )}
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            <span className="text-slate-700 font-semibold">
+            <ChevronRight className="w-3.5 h-3.5 text-[#586D85] shrink-0" />
+            <span className="font-medium text-[#132338]">
               Tahap {activeStepMeta.number}/4
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setNavDrawerOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 cursor-pointer shrink-0 min-h-[34px]"
-          >
-            <ListTree className="w-3.5 h-3.5 text-amber-400" />
-            <span>Peta Misi</span>
-          </button>
-        </div>
-      </div>
-
-      {/* UNIFIED LEVEL 1: Pertemuan Frame */}
-      <div className="space-y-0">
-        {/* Level 1 Tabs: Pertemuan 1 / Pertemuan 2 (at the very top of the workspace) */}
-        <div className="no-print">
-          <MeetingSwitcher
-            activeMeeting={activeMeeting}
-            meeting2Unlocked={meeting2Unlocked}
-            onSelectMeeting={(m) => {
-              onSelectMeeting(m);
-              const firstOfM = MISSIONS.find((x) => x.meeting === m);
-              if (firstOfM) {
-                setSelectedMissionId(firstOfM.id);
-                if (firstOfM.parts && firstOfM.parts.length > 0) {
-                  setSelectedPartId(firstOfM.parts[0].id);
-                }
-              }
-              setActiveStepKey('understand');
-            }}
-            onToggleUnlock={onToggleMeeting2Unlock}
-          />
-        </div>
-
-        {/* Outer Pertemuan Container wrapping everything that belongs to this meeting */}
-        <div className="mt-3 rounded-2xl border-2 border-slate-300 bg-slate-100/80 p-3 sm:p-5 lg:p-6 space-y-5">
-          {/* Pertemuan Header + Progress Summary */}
-          <div className="no-print flex flex-col md:flex-row md:items-end md:justify-between gap-3 border-b border-slate-200 pb-4">
-            <div>
-              <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700">
-                Pertemuan {activeMeeting} · {isP1 ? 'Menyajikan Data' : 'Menafsirkan Data'}
-              </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mt-0.5">
-                Detective Mission
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
-                {isP1
-                  ? 'Satu kesatuan tugas Pertemuan 1 berisi Misi 1, Misi 2, dan Misi 3 (masing-masing 4 tahap).'
-                  : 'Satu kesatuan tugas Pertemuan 2 berisi Misi 4, Misi 5, dan Misi 6 (Bagian A & B, masing-masing 4 tahap).'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono font-semibold text-slate-800 tabular-nums">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
-                <span>Selesai: {completedCount}/{visibleMissions.length} misi</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Group Identity Strip (Kelompok & Anggota Kelompok only) */}
-          <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-5">
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 sm:gap-4">
-              <label className="sm:col-span-3 block">
-                <span className="text-xs font-semibold text-slate-700">Kelompok</span>
-                <input
-                  type="text"
-                  value={groupNumber}
-                  onChange={(e) => onUpdateGroupInfo('', e.target.value, groupMembers)}
-                  className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-                />
-              </label>
-              <label className="sm:col-span-9 block">
-                <span className="text-xs font-semibold text-slate-700">Anggota Kelompok</span>
-                <input
-                  type="text"
-                  value={groupMembers}
-                  onChange={(e) => onUpdateGroupInfo('', groupNumber, e.target.value)}
-                  className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-                />
-              </label>
-            </div>
-          </div>
-
-          {/* UNIFIED LEVEL 2: Misi Tabs fused directly to the Active Mission Sheet */}
-          <div ref={missionTopRef} className="scroll-mt-32">
-            <p className="no-print text-[11px] font-mono font-bold uppercase tracking-wider text-slate-600 mb-2 flex items-center gap-1.5">
-              <span className="inline-block w-2 h-2 rounded-full bg-amber-500" />
-              <span>Pilih Misi dalam Pertemuan {activeMeeting}</span>
-            </p>
-
-            {/* Attached 3 Mission Folder Tabs */}
-            <div className="no-print grid grid-cols-3 gap-1.5 sm:gap-2">
-              {visibleMissions.map((m) => {
-                const isActive = m.id === mission.id;
-                const mProg = missionsProgress[m.id];
-                const computedStatus = computeMissionStatus(m, mProg);
-                const statusMeta = getStatusMeta(computedStatus);
-                const StatusIcon = statusMeta.icon;
-                const summary = getCheckedSummary(m, mProg);
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => switchMission(m.id)}
-                    className={`relative text-left p-2 sm:p-3.5 rounded-t-xl border transition-all cursor-pointer flex flex-col justify-between min-h-[76px] min-w-0 ${
-                      isActive
-                        ? 'bg-slate-900 text-white border-slate-900 border-b-0 z-10 shadow-sm'
-                        : 'bg-white text-slate-900 border-slate-300 border-b-slate-300 hover:bg-slate-50 mb-0'
-                    }`}
-                  >
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 top-0 h-1 rounded-t-xl bg-amber-400"
-                      />
-                    )}
-                    <div className="min-w-0 pt-0.5">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className={`font-mono text-[10px] sm:text-[11px] font-bold tracking-wide ${isActive ? 'text-amber-400' : 'text-slate-600'}`}>
-                          {m.caseCode}
-                        </span>
-                        <span
-                          className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-medium shrink-0 ${
-                            isActive
-                              ? computedStatus === 'completed'
-                                ? 'text-emerald-400'
-                                : 'text-amber-300'
-                              : statusMeta.textClass
-                          }`}
-                        >
-                          <StatusIcon className="w-3.5 h-3.5 shrink-0" />
-                          <span className="hidden sm:inline">{statusMeta.label}</span>
-                        </span>
-                      </div>
-                      <h2 className="font-display text-[11px] sm:text-sm font-semibold mt-1 leading-snug break-words">
-                        {m.title}
-                      </h2>
-                    </div>
-                    <p className={`text-[10px] sm:text-[11px] mt-1.5 font-mono tabular-nums break-words leading-snug ${isActive ? 'text-slate-300' : 'text-slate-500'}`}>
-                      {summary.label}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Active Mission Sheet — visually fused directly beneath the mission tab bar */}
-            <section className="bg-white border border-slate-900/20 rounded-b-2xl overflow-hidden shadow-sm">
-              {/* Compact Navy Case File Header */}
-              <div className="relative bg-slate-900 text-white detective-grid border-l-4 border-l-amber-400 overflow-hidden">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-10 -top-10 w-44 h-44 rounded-full border border-amber-400/15"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-4 -top-4 w-28 h-28 rounded-full border border-amber-400/20"
-                />
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-5 bottom-5 w-16 h-16 sm:w-20 sm:h-20 text-amber-400/10"
-                />
-
-                <div className="relative p-4 sm:p-7 flex flex-col gap-2.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-400/15 border border-amber-400/30 text-[11px] font-mono font-semibold text-amber-300">
-                      <FolderOpen className="w-3.5 h-3.5 shrink-0" />
-                      <span>{mission.caseCode}</span>
-                    </span>
-                    <span className="text-xs font-mono text-slate-300">
-                      {mission.tagLabel}
-                    </span>
-                  </div>
-                  <h2 className="font-display text-xl sm:text-3xl font-bold tracking-tight leading-tight max-w-3xl">
-                    {mission.title}
-                  </h2>
-                  <div className="mt-1 space-y-2 text-sm text-slate-200 leading-relaxed max-w-4xl">
-                    {mission.narrative.map((line, i) => (
-                      <p key={i}>{line}</p>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* LEVEL 3 (Optional Misi 6): Bagian A / Bagian B fused inside this mission */}
-              {hasParts && mission.parts && (
-                <div className="no-print p-3 sm:px-6 sm:pt-4 sm:pb-0 bg-slate-200/75 border-t border-slate-300">
-                  <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wide text-slate-700 mb-2">
-                    <Layers className="w-3.5 h-3.5 text-amber-700" />
-                    <span>Cabang Bagian pada {mission.caseCode}</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
-                    {mission.parts.map((part) => {
-                      const isPartActive = activePart?.id === part.id;
-                      const pCl = getPartChecklist(progress, part.id);
-                      const pDone = INVESTIGATION_STEPS.filter((s) => pCl[s.key]).length;
-                      return (
-                        <button
-                          key={part.id}
-                          type="button"
-                          onClick={() => switchPart(part.id)}
-                          className={`text-left px-3 sm:px-4 py-2.5 sm:py-3 rounded-t-xl border transition-all cursor-pointer flex items-center justify-between gap-2 min-h-[58px] ${
-                            isPartActive
-                              ? 'bg-slate-50 text-slate-900 border-slate-300 border-b-0 border-t-[3px] border-t-amber-500 font-semibold'
-                              : 'bg-white/70 text-slate-600 border-slate-300/70 hover:bg-white'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <span className={`block text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider ${isPartActive ? 'text-amber-700' : 'text-slate-500'}`}>
-                              {part.label}
-                            </span>
-                            <span className="block text-xs sm:text-sm font-semibold leading-snug mt-0.5 break-words">
-                              {part.title.replace(/^Bagian\s+[A-Z]:\s*/i, '')}
-                            </span>
-                          </div>
-                          <span className={`font-mono text-[11px] sm:text-xs tabular-nums font-semibold shrink-0 ${isPartActive ? 'text-emerald-700' : 'text-slate-500'}`}>
-                            {pDone}/4
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Evidence & Context Tables */}
-              <div className="p-3.5 sm:p-6 bg-slate-50 border-t border-slate-200 space-y-4">
-                {activePart && (
-                  <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-2 border-l-4 border-l-amber-500">
-                    <p className="text-xs font-mono font-bold text-amber-700">{activePart.label}</p>
-                    <h3 className="font-display text-lg font-semibold text-slate-900">
-                      {activePart.title}
-                    </h3>
-                    <div className="space-y-2 text-sm text-slate-700 leading-relaxed">
-                      {activeNarrative.map((line, i) => (
-                        <p key={i}>{line}</p>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {activeTables && activeTables.length > 0 && (
-                  <EvidenceTables tables={activeTables} />
-                )}
-
-                {activeEvidenceNote && (
-                  <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 leading-relaxed">
-                    {activeEvidenceNote}
-                  </p>
-                )}
-              </div>
-
-              {/* LEVEL 4: 4-Stage Workspace integrated inside the same Mission Sheet */}
-              <div ref={workspaceTopRef} className="scroll-mt-32 border-t-2 border-slate-200 bg-white">
-                <div className="p-4 sm:px-6 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/70">
-                  <div>
-                    <p className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700">
-                      {activePart
-                        ? `${mission.caseCode} · ${activePart.label}`
-                        : `${mission.caseCode}`}
-                    </p>
-                    <h3 className="font-display text-base sm:text-lg font-semibold text-slate-900">
-                      Lembar Kerja · 4 Tahap
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Jawab pertanyaan di bawah ini, lalu centang tahap yang selesai. Jawaban tersimpan otomatis.
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono tabular-nums text-slate-700 font-semibold shrink-0">
-                    Tahap tercentang: {checkedCount}/4
-                  </span>
-                </div>
-
-                {/* Stage tabs (2x2 mobile, 4 across desktop) */}
-                <div className="no-print grid grid-cols-2 lg:grid-cols-4 gap-1.5 p-2 bg-slate-200/80 border-b border-slate-300">
-                  {INVESTIGATION_STEPS.map((step) => {
-                    const active = activeStepKey === step.key;
-                    const checked = activeChecklist[step.key];
-                    const scr = activeScreens[step.key];
-                    const answeredInScreen = scr.questions.filter(
-                      (q) =>
-                        (questionAnswers[q.id] || '').trim().length > 0 ||
-                        (q.diagramType && isDiagramFilled(diagrams[q.id]))
-                    ).length;
-                    return (
-                      <div
-                        key={step.key}
-                        className={`p-2.5 sm:p-3 rounded-lg border transition-all ${
-                          active
-                            ? 'bg-slate-900 text-white border-slate-900 border-b-[3px] border-b-amber-400 shadow-sm'
-                            : 'bg-white text-slate-800 border-slate-300/80 border-b-[3px] border-b-slate-300 hover:border-slate-400'
-                        }`}
-                      >
-                        <div className="flex items-start gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleToggleChecklist(step.key)}
-                            aria-label={`Centang ${scr.title}`}
-                            className="mt-0.5 cursor-pointer shrink-0"
-                          >
-                            {checked ? (
-                              <CheckSquare className={`w-4 h-4 sm:w-5 sm:h-5 ${active ? 'text-emerald-400' : 'text-emerald-700'}`} />
-                            ) : (
-                              <Square className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" />
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setActiveStepKey(step.key)}
-                            className="text-left flex-1 min-w-0 cursor-pointer"
-                          >
-                            <span className={`flex items-center justify-between gap-1 font-mono text-[10px] sm:text-[11px] font-bold uppercase ${active ? 'text-amber-400' : 'text-slate-500'}`}>
-                              <span>Tahap {step.number}</span>
-                              <span className={`tabular-nums ${active ? 'text-slate-300' : 'text-slate-500'}`}>
-                                {answeredInScreen}/{scr.questions.length}
-                              </span>
-                            </span>
-                            <span
-                              className={`block text-[11px] sm:text-sm font-semibold mt-0.5 leading-snug break-words ${
-                                active ? 'text-white' : 'text-slate-800'
-                              }`}
-                            >
-                              {step.label}
-                            </span>
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Active stage questions */}
-                <div className="no-print p-4 sm:p-6 space-y-6">
-                  <div className="border-b border-slate-100 pb-3">
-                    <h4 className="font-display text-base sm:text-lg font-semibold text-slate-900">
-                      {activeScreen.title}
-                    </h4>
-                  </div>
-
-                  <div className="space-y-6">
-                    {activeScreen.questions.map((q, qIdx) => (
-                      <div key={q.id} className="space-y-3">
-                        <label
-                          htmlFor={q.id}
-                          className="block text-sm font-semibold text-slate-900 leading-relaxed"
-                        >
-                          {activeScreen.questions.length > 1 ? `${qIdx + 1}. ${q.text}` : q.text}
-                        </label>
-
-                        {q.diagramType && (
-                          <InteractiveDiagramField
-                            type={q.diagramType}
-                            value={diagrams[q.id]}
-                            onChange={(next) => handleDiagramChange(q.id, next)}
-                          />
-                        )}
-
-                        <textarea
-                          id={q.id}
-                          rows={q.diagramType ? 2 : 4}
-                          value={questionAnswers[q.id] || ''}
-                          onChange={(e) => handleQuestionAnswerChange(q.id, e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 sm:px-4 py-3 text-sm text-slate-900 focus:bg-white focus:border-amber-600 outline-none resize-y leading-relaxed"
-                        />
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Checklist button & smart auto-advancing navigation */}
-                  <div className="pt-3 flex flex-col gap-3 border-t border-slate-100">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleChecklist(activeStepKey)}
-                      className={`w-full sm:w-auto sm:self-end inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-lg border whitespace-nowrap cursor-pointer min-h-[42px] transition-colors ${
-                        activeChecklist[activeStepKey]
-                          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                          : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-100'
-                      }`}
-                    >
-                      {activeChecklist[activeStepKey] ? (
-                        <CheckSquare className="w-4 h-4 text-emerald-700" />
-                      ) : (
-                        <Square className="w-4 h-4 text-slate-500" />
-                      )}
-                      <span>
-                        {activeChecklist[activeStepKey] ? 'Tahap sudah dicentang' : 'Tandai tahap selesai'}
-                      </span>
-                    </button>
-
-                    <div className="flex items-center justify-between gap-2 sm:gap-3">
-                      {currentStepIdx > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveStepKey(INVESTIGATION_STEPS[currentStepIdx - 1].key);
-                            scrollToRef(workspaceTopRef);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer min-h-[40px]"
-                        >
-                          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                          <span>Tahap sebelumnya</span>
-                        </button>
-                      ) : hasPrevPart && mission.parts ? (
-                        <button
-                          type="button"
-                          onClick={() => switchPart(mission.parts![currentPartIdx - 1].id, 'review', true)}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer min-h-[40px]"
-                        >
-                          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                          <span>Ke {mission.parts[currentPartIdx - 1].label}</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold text-slate-400 border border-slate-200 rounded-lg opacity-40 min-h-[40px]"
-                        >
-                          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                          <span>Tahap sebelumnya</span>
-                        </button>
-                      )}
-
-                      {currentStepIdx < INVESTIGATION_STEPS.length - 1 ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveStepKey(INVESTIGATION_STEPS[currentStepIdx + 1].key);
-                            scrollToRef(workspaceTopRef);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-900 bg-amber-400 rounded-lg hover:bg-amber-300 cursor-pointer min-h-[40px]"
-                        >
-                          <span>Tahap berikutnya</span>
-                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                        </button>
-                      ) : hasNextPart && mission.parts ? (
-                        <button
-                          type="button"
-                          onClick={() => switchPart(mission.parts![currentPartIdx + 1].id, 'understand', true)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 cursor-pointer min-h-[40px]"
-                        >
-                          <span>Lanjut ke {mission.parts[currentPartIdx + 1].label}</span>
-                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                        </button>
-                      ) : hasNextMission ? (
-                        <button
-                          type="button"
-                          onClick={() => switchMission(visibleMissions[currentMissionIdx + 1].id, true)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 cursor-pointer min-h-[40px]"
-                        >
-                          <span>Lanjut ke {visibleMissions[currentMissionIdx + 1].caseCode}</span>
-                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                        </button>
-                      ) : isP1 ? (
-                        <button
-                          type="button"
-                          onClick={() => onNavigate('home', 'refleksi')}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 cursor-pointer min-h-[40px]"
-                        >
-                          <span>Catatan Refleksi</span>
-                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => onNavigate('quiz')}
-                          className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-semibold text-slate-950 bg-amber-400 rounded-lg hover:bg-amber-300 cursor-pointer min-h-[40px]"
-                        >
-                          <span>Ke Quiz Room</span>
-                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Print-only full view of all 4 stages (and both parts for Misi 6) */}
-                <div className="hidden print:block p-6 space-y-6">
-                  {(hasParts && mission.parts ? mission.parts : [null]).map((part, pIdx) => {
-                    const screens = part ? part.screens : mission.screens!;
-                    const checklist = part ? getPartChecklist(progress, part.id) : progress.checklist;
-                    return (
-                      <div key={part?.id || `single-${pIdx}`} className="space-y-4">
-                        {part && (
-                          <h4 className="font-display text-base font-bold text-slate-900 border-b border-slate-300 pb-1">
-                            {part.title}
-                          </h4>
-                        )}
-                        {INVESTIGATION_STEPS.map((step) => {
-                          const scr = screens[step.key];
-                          return (
-                            <div key={step.key} className="space-y-2 border-b border-slate-200 pb-4">
-                              <p className="text-sm font-semibold text-slate-900">
-                                {scr.title} {checklist[step.key] ? '[Selesai]' : '[Belum dicentang]'}
-                              </p>
-                              {scr.questions.map((q) => (
-                                <div key={q.id} className="pl-3 space-y-1">
-                                  <p className="text-xs font-medium text-slate-800">- {q.text}</p>
-                                  {q.diagramType && diagrams[q.id] && (
-                                    <pre className="text-[11px] font-mono text-slate-700 whitespace-pre-wrap bg-slate-50 border border-slate-200 rounded p-2">
-                                      {formatDiagramExportLines(diagrams[q.id]).map((l) => l.trimStart()).join('\n')}
-                                    </pre>
-                                  )}
-                                  <p className="text-xs text-slate-700 whitespace-pre-wrap border border-slate-200 rounded p-2">
-                                    {(questionAnswers[q.id] || '').trim() || '(Belum diisi)'}
-                                  </p>
-                                </div>
-                              ))}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
-          </div>
-
-          {/* Single PDF Download Bar at the bottom of the Pertemuan container */}
-          <div className="no-print bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-xs text-slate-600">
-              Unduh seluruh jawaban Pertemuan {activeMeeting} (semua misi dan gambar diagram) dalam satu berkas PDF.
-            </p>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-[#DCEAF8] text-[#132338] font-dm-mono text-xs tabular-nums border border-[#C2D6EA]">
+              {completedCount}/{visibleMissions.length} Misi
+            </span>
             <button
               type="button"
-              onClick={handleDownloadMeeting}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer min-h-[42px]"
+              onClick={() => setNavDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1B5E9A] rounded-lg hover:bg-[#2A72B5] transition-colors cursor-pointer min-h-[34px]"
             >
-              <Download className="w-4 h-4 text-amber-400" />
-              <span>Download Rekap LKPD Pertemuan {activeMeeting} (PDF)</span>
+              <ListTree className="w-3.5 h-3.5 shrink-0" />
+              <span>Peta Misi</span>
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Zona 1: Header Misi, Pemilih Pertemuan & Identitas Kelompok (.bg-math-dots) */}
+      <section className="bg-math-dots border-b border-[#C2D6EA] py-6 sm:py-8 px-4">
+        <div className="max-w-4xl mx-auto flex flex-col gap-3">
+          {/* Pertemuan Switcher */}
+          <div className="no-print grid grid-cols-2 gap-2 max-w-md" role="tablist" aria-label="Pilih pertemuan">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMeeting === 1}
+              onClick={() => {
+                onSelectMeeting(1);
+                const firstOf1 = MISSIONS.find((x) => x.meeting === 1);
+                if (firstOf1) {
+                  setSelectedMissionId(firstOf1.id);
+                  setActiveStepKey('understand');
+                }
+              }}
+              className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer text-left ${
+                activeMeeting === 1
+                  ? 'bg-[#1B5E9A] text-white border-[#1B5E9A]'
+                  : 'bg-white text-[#132338] border-[#C2D6EA] hover:bg-[#DCEAF8]'
+              }`}
+            >
+              <span className="block font-dm-mono text-[10px] uppercase opacity-90">
+                Pertemuan 1
+              </span>
+              <span className="block leading-tight mt-0.5">Menyajikan Data</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMeeting === 2}
+              onClick={() => {
+                onSelectMeeting(2);
+                if (meeting2Unlocked) {
+                  const firstOf2 = MISSIONS.find((x) => x.meeting === 2);
+                  if (firstOf2) {
+                    setSelectedMissionId(firstOf2.id);
+                    if (firstOf2.parts && firstOf2.parts.length > 0) {
+                      setSelectedPartId(firstOf2.parts[0].id);
+                    }
+                    setActiveStepKey('understand');
+                  }
+                }
+              }}
+              className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer text-left ${
+                activeMeeting === 2
+                  ? 'bg-[#1B5E9A] text-white border-[#1B5E9A]'
+                  : 'bg-white text-[#455870] border-[#C2D6EA] hover:bg-[#DCEAF8]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-1 font-dm-mono text-[10px] uppercase opacity-90">
+                {!meeting2Unlocked && <Lock className="w-3 h-3 shrink-0" />}
+                <span>Pertemuan 2</span>
+              </span>
+              <span className="block leading-tight mt-0.5">Menafsirkan Data</span>
+            </button>
+          </div>
+
+          {/* Pills row */}
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+            <span className="px-3 py-1 rounded-full bg-white text-[#132338] font-semibold text-xs border border-[#C2D6EA] uppercase tracking-wide">
+              Pertemuan {activeMeeting} · {isP1 ? 'Menyajikan Data' : 'Menafsirkan Data'}
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-[#D4E7FA] text-[#132338] font-dm-mono text-xs tabular-nums font-medium">
+              Selesai: {completedCount}/{visibleMissions.length} misi
+            </span>
+          </div>
+
+          <h1 className="font-dm-display text-[30px] sm:text-[40px] font-bold leading-[1.15] tracking-[-0.5px] text-[#132338]">
+            Detective Mission
+          </h1>
+          <p className="text-sm sm:text-base text-[#455870] max-w-2xl leading-relaxed">
+            {isP1
+              ? 'Satu kesatuan tugas Pertemuan 1 berisi Misi 1, Misi 2, dan Misi 3 (masing-masing 4 tahap).'
+              : 'Satu kesatuan tugas Pertemuan 2 berisi Misi 4, Misi 5, dan Misi 6 (Bagian A & B, masing-masing 4 tahap).'}
+          </p>
+
+          {/* Identitas Kelompok (tanpa Nama Kelompok & tanpa placeholder) */}
+          <div className="bg-white border border-[#C2D6EA] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 mt-1">
+            <label className="sm:col-span-4 flex flex-col gap-1">
+              <span className="text-xs font-semibold text-[#455870]">Kelompok</span>
+              <input
+                type="text"
+                value={groupNumber}
+                onChange={(e) => onUpdateGroupInfo('', e.target.value, groupMembers)}
+                className="w-full rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] px-3 py-2 text-sm text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none"
+              />
+            </label>
+            <label className="sm:col-span-8 flex flex-col gap-1">
+              <span className="text-xs font-semibold text-[#455870]">
+                Anggota Kelompok
+              </span>
+              <input
+                type="text"
+                value={groupMembers}
+                onChange={(e) => onUpdateGroupInfo('', groupNumber, e.target.value)}
+                className="w-full rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] px-3 py-2 text-sm text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none"
+              />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      {/* Main Content Container */}
+      <div className="max-w-4xl mx-auto px-4 py-6 flex flex-col gap-5">
+        {/* Zona 2: Pilih Misi dalam Pertemuan X */}
+        <section ref={missionTopRef} className="no-print scroll-mt-28 flex flex-col gap-2.5">
+          <span className="text-xs font-semibold text-[#455870] tracking-wide uppercase">
+            Pilih Misi dalam Pertemuan {activeMeeting}
+          </span>
+          <div
+            className="grid grid-cols-3 gap-2 sm:gap-3 items-stretch"
+            role="tablist"
+            aria-label="Pilih Misi"
+          >
+            {visibleMissions.map((m) => {
+              const isActive = m.id === mission.id;
+              const mProg = missionsProgress[m.id];
+              const status = computeMissionStatus(m, mProg);
+              const counter = getMissionDoneCount(m, mProg);
+              const badgeLabel = getBadgeLabel(status);
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => switchMission(m.id)}
+                  className={`text-left bg-white rounded-xl p-2.5 sm:p-4 flex flex-col justify-between gap-2 transition-colors cursor-pointer min-w-0 ${
+                    isActive
+                      ? 'border-2 border-[#1B5E9A]'
+                      : 'border border-[#C2D6EA] hover:border-[#2A72B5]'
+                  }`}
+                >
+                  <div className="flex flex-col gap-1.5 min-w-0">
+                    <div className="flex items-center justify-between gap-1 flex-wrap">
+                      <span
+                        className={`text-[11px] sm:text-xs font-semibold ${
+                          isActive ? 'text-[#1B5E9A]' : 'text-[#455870]'
+                        }`}
+                      >
+                        {m.caseCode}
+                      </span>
+                      <span
+                        className={`px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold leading-none ${
+                          status === 'completed'
+                            ? 'bg-[#1B5E9A] text-white'
+                            : status === 'in_progress'
+                            ? 'bg-[#D4E7FA] text-[#1B5E9A] border border-[#1B5E9A]/30'
+                            : 'bg-[#DCEAF8] text-[#455870] border border-[#C2D6EA]'
+                        }`}
+                      >
+                        {badgeLabel}
+                      </span>
+                    </div>
+                    <span className="font-dm-display text-xs sm:text-sm font-bold leading-snug text-[#132338] break-words">
+                      {m.title}
+                    </span>
+                  </div>
+                  <span className="font-dm-mono text-[11px] sm:text-xs text-[#455870] tabular-nums">
+                    {counter.shortCounter}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Zona 3: Konteks & Tabel Data Misi Aktif */}
+        <article className="bg-white border border-[#C2D6EA] rounded-xl p-4 sm:p-6 flex flex-col gap-4">
+          <div className="flex items-center justify-between gap-2">
+            <span className="px-2.5 py-1 rounded-full bg-[#D4E7FA] text-[#132338] text-xs font-semibold">
+              {mission.caseCode} · Pertemuan {activeMeeting}
+            </span>
+            <ActiveMissionIcon className="w-5 h-5 text-[#1B5E9A] shrink-0" aria-hidden="true" />
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="font-dm-display text-xl sm:text-2xl font-bold text-[#132338] leading-snug">
+              {mission.title}
+            </h2>
+            <div className="space-y-2 text-sm text-[#455870] leading-relaxed">
+              {mission.narrative.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
+            </div>
+          </div>
+
+          {/* Cabang Bagian A / Bagian B (Khusus Misi 6) */}
+          {hasParts && mission.parts && (
+            <div className="no-print pt-3 border-t border-[#C2D6EA] space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#455870]">
+                <Layers className="w-3.5 h-3.5 text-[#1B5E9A]" />
+                <span>Cabang Bagian pada {mission.caseCode}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {mission.parts.map((part) => {
+                  const isPartActive = activePart?.id === part.id;
+                  const pCl = getPartChecklist(progress, part.id);
+                  const pDone = INVESTIGATION_STEPS.filter((s) => pCl[s.key]).length;
+                  return (
+                    <button
+                      key={part.id}
+                      type="button"
+                      onClick={() => switchPart(part.id)}
+                      className={`text-left px-3 py-2.5 rounded-lg border transition-colors cursor-pointer flex items-center justify-between gap-2 min-h-[54px] ${
+                        isPartActive
+                          ? 'bg-[#D4E7FA] border-2 border-[#1B5E9A] text-[#132338]'
+                          : 'bg-[#DCEAF8] border-[#C2D6EA] text-[#455870] hover:bg-white'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <span className="block text-[11px] font-dm-mono font-semibold text-[#1B5E9A]">
+                          {part.label}
+                        </span>
+                        <span className="block text-xs sm:text-sm font-semibold leading-snug break-words text-[#132338]">
+                          {part.title.replace(/^Bagian\s+[A-Z]:\s*/i, '')}
+                        </span>
+                      </div>
+                      <span className="font-dm-mono text-xs tabular-nums font-semibold text-[#1B5E9A] shrink-0">
+                        {pDone}/4
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {activePart && (
+            <div className="pt-3 border-t border-[#C2D6EA] space-y-1.5">
+              <p className="text-xs font-dm-mono font-semibold text-[#1B5E9A]">
+                {activePart.label}
+              </p>
+              <h3 className="font-dm-display text-lg font-bold text-[#132338]">
+                {activePart.title}
+              </h3>
+              <div className="space-y-1.5 text-sm text-[#455870] leading-relaxed">
+                {activeNarrative.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTables && activeTables.length > 0 && (
+            <EvidenceTables tables={activeTables} />
+          )}
+
+          {activeEvidenceNote && (
+            <p className="text-xs text-[#132338] bg-[#D4E7FA] border border-[#C2D6EA] rounded-lg px-3.5 py-2.5 leading-relaxed">
+              {activeEvidenceNote}
+            </p>
+          )}
+        </article>
+
+        {/* Zona 4: Lembar Kerja · 4 Tahap */}
+        <article
+          ref={workspaceTopRef}
+          className="scroll-mt-28 bg-white border border-[#C2D6EA] rounded-xl p-4 sm:p-6 flex flex-col gap-4"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs font-semibold text-[#1B5E9A]">
+                {activePart ? `${mission.caseCode} · ${activePart.label}` : mission.caseCode}
+              </span>
+              <h2 className="font-dm-display text-xl sm:text-2xl font-bold text-[#132338]">
+                Lembar Kerja · 4 Tahap
+              </h2>
+            </div>
+            <span className="px-2.5 py-1 rounded-full bg-[#DCEAF8] text-[#132338] font-dm-mono text-xs tabular-nums border border-[#C2D6EA] shrink-0">
+              Tercentang: {checkedCount}/4
+            </span>
+          </div>
+
+          <p className="text-sm text-[#455870]">
+            Jawab pertanyaan di bawah ini, lalu centang tahap yang selesai. Jawaban tersimpan otomatis.
+          </p>
+
+          {/* 4 Tahap Stepper */}
+          <div
+            className="no-print grid grid-cols-2 lg:grid-cols-4 gap-2"
+            role="tablist"
+            aria-label="Tahap Lembar Kerja"
+          >
+            {INVESTIGATION_STEPS.map((step) => {
+              const active = activeStepKey === step.key;
+              const isDone = activeChecklist[step.key];
+              const scr = activeScreens[step.key];
+              const answeredInScreen = scr.questions.filter(
+                (q) =>
+                  (questionAnswers[q.id] || '').trim().length > 0 ||
+                  (q.diagramType && isDiagramFilled(diagrams[q.id]))
+              ).length;
+              return (
+                <button
+                  key={step.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveStepKey(step.key)}
+                  className={`text-left p-2.5 sm:p-3 rounded-lg border flex flex-col gap-0.5 transition-colors cursor-pointer min-w-0 ${
+                    active
+                      ? 'border-[#1B5E9A] bg-[#1B5E9A] text-white'
+                      : isDone
+                      ? 'border-[#1B5E9A] bg-[#D4E7FA] text-[#132338]'
+                      : 'border-[#C2D6EA] bg-[#DCEAF8] text-[#132338] hover:border-[#2A72B5]'
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-1 font-dm-mono text-[11px] font-medium uppercase">
+                    <span>Tahap {step.number}</span>
+                    <span className="tabular-nums opacity-90">
+                      {answeredInScreen}/{scr.questions.length}
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold leading-snug break-words mt-0.5">
+                    {step.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Dynamic Questions Area */}
+          <div className="no-print flex flex-col gap-4 pt-4 border-t border-[#C2D6EA]">
+            <h3 className="font-dm-display text-base sm:text-lg font-bold text-[#132338]">
+              {activeScreen.title}
+            </h3>
+
+            <div className="space-y-5">
+              {activeScreen.questions.map((q, qIdx) => (
+                <div key={q.id} className="flex flex-col gap-2">
+                  <label
+                    htmlFor={q.id}
+                    className="text-sm font-semibold text-[#132338] leading-relaxed"
+                  >
+                    {activeScreen.questions.length > 1
+                      ? `${qIdx + 1}. ${q.text}`
+                      : q.text}
+                  </label>
+
+                  {q.diagramType && (
+                    <InteractiveDiagramField
+                      type={q.diagramType}
+                      value={diagrams[q.id]}
+                      onChange={(next) => handleDiagramChange(q.id, next)}
+                    />
+                  )}
+
+                  <textarea
+                    id={q.id}
+                    rows={q.diagramType ? 2 : 3}
+                    value={questionAnswers[q.id] || ''}
+                    onChange={(e) => handleQuestionAnswerChange(q.id, e.target.value)}
+                    className="w-full rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] px-3.5 py-2.5 text-sm text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none resize-y leading-relaxed"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Aksi Tahap (Tandai selesai di atas Prev/Next) */}
+          <div className="no-print flex flex-col gap-2.5 pt-4 border-t border-[#C2D6EA]">
+            <button
+              type="button"
+              onClick={() => handleToggleChecklist(activeStepKey)}
+              className={`w-full py-2.5 px-4 rounded-lg font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[44px] ${
+                isCurrentStageDone
+                  ? 'bg-[#D4E7FA] text-[#132338] border border-[#1B5E9A] hover:bg-[#C2D9F0]'
+                  : 'bg-[#1B5E9A] text-white hover:bg-[#2A72B5]'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>
+                {isCurrentStageDone
+                  ? 'Tahap selesai (klik untuk batal)'
+                  : 'Tandai tahap selesai'}
+              </span>
+            </button>
+
+            <div className="grid grid-cols-2 gap-2">
+              {currentStepIdx > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveStepKey(INVESTIGATION_STEPS[currentStepIdx - 1].key);
+                    scrollToRef(workspaceTopRef);
+                  }}
+                  className="py-2.5 px-3 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] text-xs font-semibold hover:bg-[#D4E7FA] transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[40px]"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                  <span>Tahap sebelumnya</span>
+                </button>
+              ) : hasPrevPart && mission.parts ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    switchPart(mission.parts![currentPartIdx - 1].id, 'review', true)
+                  }
+                  className="py-2.5 px-3 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] text-xs font-semibold hover:bg-[#D4E7FA] transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[40px]"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                  <span>Ke {mission.parts[currentPartIdx - 1].label}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="py-2.5 px-3 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#455870] text-xs font-semibold opacity-50 flex items-center justify-center gap-1.5 min-h-[40px]"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                  <span>Tahap sebelumnya</span>
+                </button>
+              )}
+
+              {currentStepIdx < INVESTIGATION_STEPS.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveStepKey(INVESTIGATION_STEPS[currentStepIdx + 1].key);
+                    scrollToRef(workspaceTopRef);
+                  }}
+                  className="py-2.5 px-3 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] text-xs font-semibold hover:bg-[#D4E7FA] transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[40px]"
+                >
+                  <span>Tahap berikutnya</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              ) : hasNextPart && mission.parts ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    switchPart(mission.parts![currentPartIdx + 1].id, 'understand', true)
+                  }
+                  className="py-2.5 px-3 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] text-xs font-semibold hover:bg-[#D4E7FA] transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[40px]"
+                >
+                  <span>Lanjut ke {mission.parts[currentPartIdx + 1].label}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              ) : hasNextMission ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    switchMission(visibleMissions[currentMissionIdx + 1].id, true)
+                  }
+                  className="py-2.5 px-3 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] text-xs font-semibold hover:bg-[#D4E7FA] transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[40px]"
+                >
+                  <span>Lanjut ke {visibleMissions[currentMissionIdx + 1].caseCode}</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              ) : isP1 ? (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('quiz', 'refleksi')}
+                  className="py-2.5 px-3 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] text-xs font-semibold hover:bg-[#D4E7FA] transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[40px]"
+                >
+                  <span>Catatan Refleksi</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onNavigate('quiz')}
+                  className="py-2.5 px-3 rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] text-xs font-semibold hover:bg-[#D4E7FA] transition-colors cursor-pointer flex items-center justify-center gap-1.5 min-h-[40px]"
+                >
+                  <span>Ke Quiz Room</span>
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Print-only full view */}
+          <div className="hidden print:block pt-4 space-y-6">
+            {(hasParts && mission.parts ? mission.parts : [null]).map((part, pIdx) => {
+              const screens = part ? part.screens : mission.screens!;
+              const checklist = part
+                ? getPartChecklist(progress, part.id)
+                : progress.checklist;
+              return (
+                <div key={part?.id || `single-${pIdx}`} className="space-y-4">
+                  {part && (
+                    <h4 className="font-dm-display text-base font-bold text-[#132338] border-b border-[#C2D6EA] pb-1">
+                      {part.title}
+                    </h4>
+                  )}
+                  {INVESTIGATION_STEPS.map((step) => {
+                    const scr = screens[step.key];
+                    return (
+                      <div key={step.key} className="space-y-2 border-b border-[#C2D6EA] pb-4">
+                        <p className="text-sm font-semibold text-[#132338]">
+                          {scr.title} {checklist[step.key] ? '[Selesai]' : '[Belum dicentang]'}
+                        </p>
+                        {scr.questions.map((q) => (
+                          <div key={q.id} className="pl-3 space-y-1">
+                            <p className="text-xs font-medium text-[#132338]">- {q.text}</p>
+                            {q.diagramType && diagrams[q.id] && (
+                              <pre className="text-[11px] font-dm-mono text-[#455870] whitespace-pre-wrap bg-[#EAF3FC] border border-[#C2D6EA] rounded p-2">
+                                {formatDiagramExportLines(diagrams[q.id])
+                                  .map((l) => l.trimStart())
+                                  .join('\n')}
+                              </pre>
+                            )}
+                            <p className="text-xs text-[#455870] whitespace-pre-wrap border border-[#C2D6EA] rounded p-2">
+                              {(questionAnswers[q.id] || '').trim() || '(Belum diisi)'}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </article>
+
+        {/* Zona 5: Ringkasan Jawaban & Unduh PDF Pertemuan X */}
+        <article className="no-print bg-white border border-[#C2D6EA] rounded-xl p-4 sm:p-6 flex flex-col gap-3">
+          <h3 className="font-dm-display text-base sm:text-lg font-bold text-[#132338]">
+            Rekap Jawaban Pertemuan {activeMeeting}
+          </h3>
+          <p className="text-sm text-[#455870]">
+            Lihat ringkasan seluruh jawaban kelompokmu dari{' '}
+            {isP1 ? 'Misi 1 sampai Misi 3' : 'Misi 4 sampai Misi 6'}, lalu unduh satu berkas PDF untuk dikumpulkan ke guru.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setShowSummary((prev) => !prev)}
+            className="w-full py-2.5 px-4 rounded-lg bg-[#D4E7FA] text-[#132338] border border-[#C2D6EA] text-sm font-semibold hover:bg-[#C2D9F0] transition-colors cursor-pointer min-h-[42px]"
+          >
+            {showSummary ? 'Tutup Rekap Jawaban LKPD' : 'Lihat Rekap Jawaban LKPD'}
+          </button>
+
+          {showSummary && (
+            <div className="bg-[#DCEAF8] border border-[#C2D6EA] rounded-lg p-3.5 text-sm text-[#132338] space-y-2 animate-panel-in">
+              <p>
+                <strong>Kelompok:</strong> {groupNumber.trim() || '-'}
+              </p>
+              <p>
+                <strong>Anggota:</strong> {groupMembers.trim() || '-'}
+              </p>
+              <p>
+                <strong>Jawaban terisi:</strong>{' '}
+                <span className="font-dm-mono tabular-nums">
+                  {totalAnsweredMeeting}/{totalQuestionsMeeting}
+                </span>{' '}
+                butir pertanyaan
+              </p>
+              <div className="pt-2 border-t border-[#C2D6EA] grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {visibleMissions.map((m) => {
+                  const prog = missionsProgress[m.id];
+                  const counter = getMissionDoneCount(m, prog);
+                  return (
+                    <div
+                      key={m.id}
+                      className="bg-white border border-[#C2D6EA] rounded-md px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <span className="font-semibold text-[#132338]">{m.caseCode}</span>
+                      <span className="font-dm-mono tabular-nums text-[#1B5E9A] font-medium">
+                        {counter.shortCounter} tahap
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleDownloadMeeting}
+            className="w-full py-2.5 px-4 rounded-lg bg-[#1B5E9A] text-white text-sm font-semibold hover:bg-[#2A72B5] transition-colors cursor-pointer flex items-center justify-center gap-2 min-h-[44px]"
+          >
+            <Download className="w-4 h-4 shrink-0" />
+            <span>Download Rekap LKPD Pertemuan {activeMeeting} (PDF)</span>
+          </button>
+        </article>
       </div>
 
       {/* Bottom Sheet / Modal: Peta Misi Quick Navigator */}
@@ -1050,17 +1159,17 @@ export function DetectiveMissionPage({
           aria-label="Peta navigasi misi"
         >
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#132338]/55 backdrop-blur-[1px]"
             onClick={() => setNavDrawerOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[85vh] flex flex-col overflow-hidden animate-panel-in border border-slate-200 shadow-2xl">
-            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+          <div className="relative bg-white w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[85vh] flex flex-col overflow-hidden animate-panel-in border border-[#C2D6EA] shadow-2xl">
+            <div className="px-5 py-4 bg-[#1B5E9A] text-white flex items-center justify-between gap-3 shrink-0">
               <div>
-                <p className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold">
+                <p className="text-[11px] font-dm-mono uppercase tracking-wider text-[#D4E7FA] font-semibold">
                   Peta Navigasi LKPD
                 </p>
-                <h2 className="font-display text-base font-bold mt-0.5">
+                <h2 className="font-dm-display text-base font-bold mt-0.5">
                   Pindah Pertemuan, Misi, atau Tahap
                 </h2>
               </div>
@@ -1068,44 +1177,42 @@ export function DetectiveMissionPage({
                 type="button"
                 onClick={() => setNavDrawerOpen(false)}
                 aria-label="Tutup peta misi"
-                className="w-9 h-9 rounded-lg border border-slate-700 flex items-center justify-center text-slate-200 hover:bg-slate-800 cursor-pointer"
+                className="w-9 h-9 rounded-lg border border-white/25 flex items-center justify-center text-white hover:bg-[#2A72B5] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-4 sm:p-5 overflow-y-auto space-y-5">
+            <div className="p-4 sm:p-5 overflow-y-auto space-y-4 bg-[#EAF3FC]">
               {([1, 2] as MeetingNumber[]).map((mNum) => {
                 const locked = mNum === 2 && !meeting2Unlocked;
                 const list = MISSIONS.filter((x) => x.meeting === mNum);
                 return (
                   <div
                     key={mNum}
-                    className={`rounded-xl border p-3.5 space-y-3 ${
-                      activeMeeting === mNum
-                        ? 'border-slate-900 bg-slate-50'
-                        : 'border-slate-200 bg-white'
+                    className={`rounded-xl border p-3.5 space-y-3 bg-white ${
+                      activeMeeting === mNum ? 'border-2 border-[#1B5E9A]' : 'border-[#C2D6EA]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <span className="inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700">
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-dm-mono font-semibold uppercase tracking-wider text-[#1B5E9A]">
                           {locked && <Lock className="w-3 h-3" />}
                           <span>Pertemuan {mNum}</span>
                         </span>
-                        <h3 className="font-display text-sm font-bold text-slate-900">
+                        <h3 className="font-dm-display text-sm font-bold text-[#132338]">
                           {mNum === 1 ? 'Menyajikan Data' : 'Menafsirkan Data'}
                         </h3>
                       </div>
                       {locked && (
-                        <span className="text-[11px] font-medium text-slate-500">
+                        <span className="text-[11px] font-medium text-[#455870]">
                           Terkunci
                         </span>
                       )}
                     </div>
 
                     {!locked && (
-                      <div className="border-l-2 border-slate-300 pl-3 space-y-3">
+                      <div className="border-l-2 border-[#C2D6EA] pl-3 space-y-3">
                         {list.map((m) => {
                           const prog = missionsProgress[m.id];
                           const status = computeMissionStatus(m, prog);
@@ -1114,15 +1221,21 @@ export function DetectiveMissionPage({
                             <div key={m.id} className="space-y-2">
                               <button
                                 type="button"
-                                onClick={() => jumpToTarget(mNum, m.id, m.parts?.[0]?.id, 'understand')}
+                                onClick={() =>
+                                  jumpToTarget(mNum, m.id, m.parts?.[0]?.id, 'understand')
+                                }
                                 className={`w-full text-left flex items-start justify-between gap-2 rounded-lg px-2.5 py-2 border cursor-pointer transition-colors ${
                                   isCurrentMission
-                                    ? 'bg-slate-900 text-white border-slate-900'
-                                    : 'bg-white text-slate-900 border-slate-200 hover:bg-slate-100'
+                                    ? 'bg-[#1B5E9A] text-white border-[#1B5E9A]'
+                                    : 'bg-[#EAF3FC] text-[#132338] border-[#C2D6EA] hover:bg-[#DCEAF8]'
                                 }`}
                               >
                                 <div className="min-w-0">
-                                  <span className={`font-mono text-[10px] font-bold ${isCurrentMission ? 'text-amber-400' : 'text-amber-700'}`}>
+                                  <span
+                                    className={`font-dm-mono text-[10px] font-semibold ${
+                                      isCurrentMission ? 'text-[#D4E7FA]' : 'text-[#1B5E9A]'
+                                    }`}
+                                  >
                                     {m.caseCode}
                                   </span>
                                   <p className="text-xs font-semibold leading-snug break-words">
@@ -1130,10 +1243,14 @@ export function DetectiveMissionPage({
                                   </p>
                                 </div>
                                 {status === 'completed' ? (
-                                  <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${isCurrentMission ? 'text-emerald-400' : 'text-emerald-700'}`} />
+                                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                                 ) : (
-                                  <span className={`font-mono text-[10px] shrink-0 mt-0.5 ${isCurrentMission ? 'text-slate-300' : 'text-slate-500'}`}>
-                                    {getCheckedSummary(m, prog).label}
+                                  <span
+                                    className={`font-dm-mono text-[10px] shrink-0 mt-0.5 ${
+                                      isCurrentMission ? 'text-[#D4E7FA]' : 'text-[#455870]'
+                                    }`}
+                                  >
+                                    {getMissionDoneCount(m, prog).shortCounter}
                                   </span>
                                 )}
                               </button>
@@ -1144,7 +1261,7 @@ export function DetectiveMissionPage({
                                     const pCl = getPartChecklist(prog, part.id);
                                     return (
                                       <div key={part.id} className="space-y-1">
-                                        <p className="text-[11px] font-semibold text-slate-600">
+                                        <p className="text-[11px] font-semibold text-[#455870]">
                                           {part.label}
                                         </p>
                                         <div className="grid grid-cols-4 gap-1.5">
@@ -1157,17 +1274,21 @@ export function DetectiveMissionPage({
                                               <button
                                                 key={st.key}
                                                 type="button"
-                                                onClick={() => jumpToTarget(mNum, m.id, part.id, st.key)}
-                                                className={`px-2 py-1.5 rounded-md text-[11px] font-mono font-semibold border cursor-pointer flex items-center justify-center gap-1 ${
+                                                onClick={() =>
+                                                  jumpToTarget(mNum, m.id, part.id, st.key)
+                                                }
+                                                className={`px-2 py-1.5 rounded text-[11px] font-dm-mono font-semibold border cursor-pointer flex items-center justify-center gap-1 ${
                                                   activeNow
-                                                    ? 'bg-amber-400 text-slate-950 border-amber-500'
+                                                    ? 'bg-[#1B5E9A] text-white border-[#1B5E9A]'
                                                     : pCl[st.key]
-                                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                                    ? 'bg-[#D4E7FA] text-[#132338] border-[#1B5E9A]'
+                                                    : 'bg-[#DCEAF8] text-[#132338] border-[#C2D6EA] hover:bg-white'
                                                 }`}
                                               >
                                                 <span>T{st.number}</span>
-                                                {pCl[st.key] && <CheckCircle2 className="w-3 h-3 shrink-0" />}
+                                                {pCl[st.key] && (
+                                                  <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                                )}
                                               </button>
                                             );
                                           })}
@@ -1179,23 +1300,28 @@ export function DetectiveMissionPage({
                               ) : (
                                 <div className="pl-2 grid grid-cols-4 gap-1.5">
                                   {INVESTIGATION_STEPS.map((st) => {
-                                    const activeNow = isCurrentMission && activeStepKey === st.key;
+                                    const activeNow =
+                                      isCurrentMission && activeStepKey === st.key;
                                     const checked = prog.checklist[st.key];
                                     return (
                                       <button
                                         key={st.key}
                                         type="button"
-                                        onClick={() => jumpToTarget(mNum, m.id, undefined, st.key)}
-                                        className={`px-2 py-1.5 rounded-md text-[11px] font-mono font-semibold border cursor-pointer flex items-center justify-center gap-1 ${
+                                        onClick={() =>
+                                          jumpToTarget(mNum, m.id, undefined, st.key)
+                                        }
+                                        className={`px-2 py-1.5 rounded text-[11px] font-dm-mono font-semibold border cursor-pointer flex items-center justify-center gap-1 ${
                                           activeNow
-                                            ? 'bg-amber-400 text-slate-950 border-amber-500'
+                                            ? 'bg-[#1B5E9A] text-white border-[#1B5E9A]'
                                             : checked
-                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                                            ? 'bg-[#D4E7FA] text-[#132338] border-[#1B5E9A]'
+                                            : 'bg-[#DCEAF8] text-[#132338] border-[#C2D6EA] hover:bg-white'
                                         }`}
                                       >
                                         <span>T{st.number}</span>
-                                        {checked && <CheckCircle2 className="w-3 h-3 shrink-0" />}
+                                        {checked && (
+                                          <CheckCircle2 className="w-3 h-3 shrink-0" />
+                                        )}
                                       </button>
                                     );
                                   })}
