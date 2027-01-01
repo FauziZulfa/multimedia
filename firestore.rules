@@ -48,11 +48,14 @@ service cloud.firestore {
     }
 
     function isValidPresence(data) {
-      return data.keys().hasAll(['name', 'online', 'currentPage', 'activeMeeting', 'role', 'lastSeen'])
-        && data.keys().hasOnly(['name', 'online', 'currentPage', 'activeMeeting', 'role', 'lastSeen'])
+      return data.keys().hasAll(['name', 'className', 'online', 'currentPage', 'activeMeeting', 'role', 'lastSeen'])
+        && data.keys().hasOnly(['name', 'className', 'online', 'currentPage', 'activeMeeting', 'role', 'lastSeen'])
         && data.name is string
         && data.name.size() >= 1
         && data.name.size() <= 60
+        && data.className is string
+        && data.className.size() >= 1
+        && data.className.size() <= 20
         && data.online is bool
         && data.currentPage is string
         && data.currentPage in ['home', 'learning', 'exploration', 'mission', 'quiz']
@@ -78,11 +81,13 @@ service cloud.firestore {
     function isValidSubmission(data) {
       return data.keys().hasAll([
           'studentName',
+          'className',
           'groupName',
           'groupNumber',
           'groupMembers',
           'activeMeeting',
           'missionAnswers',
+          'missionDiagrams',
           'exitTicketP1',
           'exitTicketP2',
           'reflection',
@@ -97,11 +102,13 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'studentName',
+          'className',
           'groupName',
           'groupNumber',
           'groupMembers',
           'activeMeeting',
           'missionAnswers',
+          'missionDiagrams',
           'exitTicketP1',
           'exitTicketP2',
           'reflection',
@@ -117,6 +124,9 @@ service cloud.firestore {
         && data.studentName is string
         && data.studentName.size() >= 1
         && data.studentName.size() <= 60
+        && data.className is string
+        && data.className.size() >= 1
+        && data.className.size() <= 20
         && data.groupName is string
         && data.groupName.size() <= 80
         && data.groupNumber is string
@@ -127,6 +137,8 @@ service cloud.firestore {
         && data.activeMeeting in [1, 2]
         && data.missionAnswers is map
         && data.missionAnswers.size() <= 120
+        && data.missionDiagrams is map
+        && data.missionDiagrams.size() <= 20
         && data.exitTicketP1 is map
         && data.exitTicketP1.size() <= 20
         && data.exitTicketP2 is map
@@ -172,7 +184,7 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
-    // Real-time student presence documents.
+    // Real-time student presence documents (teacher can list and remove students).
     match /presence/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
       allow list: if isSignedIn() && isAdmin();
@@ -186,12 +198,12 @@ service cloud.firestore {
         && isValidId(userId)
         && request.auth.uid == userId
         && isValidPresence(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'online', 'currentPage', 'activeMeeting', 'role', 'lastSeen']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'className', 'online', 'currentPage', 'activeMeeting', 'role', 'lastSeen']);
 
-      allow delete: if false;
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
     }
 
-    // Student submitted answers and teacher grading documents.
+    // Student submitted answers, diagrams, and teacher grading documents (teacher can list, grade, and delete).
     match /submissions/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
       allow list: if isSignedIn() && isAdmin();
@@ -214,11 +226,13 @@ service cloud.firestore {
             request.auth.uid == userId
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'studentName',
+              'className',
               'groupName',
               'groupNumber',
               'groupMembers',
               'activeMeeting',
               'missionAnswers',
+              'missionDiagrams',
               'exitTicketP1',
               'exitTicketP2',
               'reflection',
@@ -249,7 +263,7 @@ service cloud.firestore {
           )
         );
 
-      allow delete: if false;
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
     }
 
     // Read-only startup connectivity check document.

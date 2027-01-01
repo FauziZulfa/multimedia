@@ -9,11 +9,13 @@ import {
   LockOpen,
   LogOut,
   Search,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
 import {
   collection,
+  deleteDoc,
   doc,
   limit,
   onSnapshot,
@@ -31,7 +33,9 @@ import {
 } from '../firebase';
 import { EXIT_TICKETS, INVESTIGATION_STEPS, MISSIONS } from '../data/defaults';
 import { WARMUP_QUESTIONS } from './QuizRoomPage';
-import { PageId } from '../types';
+import { DiagramPreview } from './DiagramBuilders';
+import { CLASS_OPTIONS } from './LoginPage';
+import { DiagramState, PageId } from '../types';
 
 interface TeacherDashboardProps {
   meeting2Unlocked: boolean;
@@ -46,6 +50,7 @@ type TeacherTab = 'presence' | 'submissions' | 'keys';
 interface PresenceRecord {
   id: string;
   name: string;
+  className: string;
   online: boolean;
   currentPage: PageId;
   activeMeeting: number;
@@ -55,11 +60,13 @@ interface PresenceRecord {
 interface SubmissionRecord {
   id: string;
   studentName: string;
+  className: string;
   groupName: string;
   groupNumber: string;
   groupMembers: string;
   activeMeeting: number;
   missionAnswers: Record<string, string>;
+  missionDiagrams: Record<string, DiagramState>;
   exitTicketP1: Record<string, string>;
   exitTicketP2: Record<string, string>;
   reflection: {
@@ -123,26 +130,10 @@ function formatTimestamp(ms: number | null): string {
   });
 }
 
-function buildQuestionLabelMap(): Record<string, string> {
-  const map: Record<string, string> = {};
-  for (const m of MISSIONS) {
-    if (m.parts && m.parts.length > 0) {
-      for (const part of m.parts) {
-        for (const step of INVESTIGATION_STEPS) {
-          for (const q of part.screens[step.key].questions) {
-            map[q.id] = `${m.caseCode} · ${part.label} · ${q.text}`;
-          }
-        }
-      }
-    } else if (m.screens) {
-      for (const step of INVESTIGATION_STEPS) {
-        for (const q of m.screens[step.key].questions) {
-          map[q.id] = `${m.caseCode} · ${q.text}`;
-        }
-      }
-    }
-  }
-  return map;
+function isValidDiagramObject(val: unknown): val is DiagramState {
+  if (typeof val !== 'object' || val === null) return false;
+  const obj = val as Record<string, unknown>;
+  return obj.type === 'bar' || obj.type === 'line' || obj.type === 'pie';
 }
 
 export function TeacherDashboard({
@@ -159,8 +150,16 @@ export function TeacherDashboard({
   const [submissionsError, setSubmissionsError] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
+  const [presenceClassFilter, setPresenceClassFilter] = useState<string>('all');
+  const [confirmDeletePresenceId, setConfirmDeletePresenceId] = useState<string | null>(
+    null
+  );
+
   const [searchQuery, setSearchQuery] = useState('');
+  const [subClassFilter, setSubClassFilter] = useState<string>('all');
   const [meetingFilter, setMeetingFilter] = useState<'all' | '1' | '2'>('all');
+  const [confirmDeleteSubId, setConfirmDeleteSubId] = useState<string | null>(null);
+
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [scoreDraft, setScoreDraft] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
@@ -168,15 +167,13 @@ export function TeacherDashboard({
 
   const [keySection, setKeySection] = useState<'p1' | 'p2' | 'exit' | 'warmup'>('p1');
 
-  const questionLabels = useMemo(() => buildQuestionLabelMap(), []);
-
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 30000);
     return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
-    const q = query(collection(db, PRESENCE_COLLECTION), limit(100));
+    const q = query(collection(db, PRESENCE_COLLECTION), limit(200));
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
@@ -193,6 +190,10 @@ export function TeacherDashboard({
           return {
             id: snap.id,
             name: typeof data.name === 'string' ? data.name : 'Siswa',
+            className:
+              typeof data.className === 'string' && data.className.trim()
+                ? data.className.trim()
+                : 'Tanpa Kelas',
             online: Boolean(data.online),
             currentPage: page,
             activeMeeting: data.activeMeeting === 2 ? 2 : 1,
@@ -203,7 +204,7 @@ export function TeacherDashboard({
           const aLive = a.online && Date.now() - a.lastSeenMs <= ONLINE_STALE_WINDOW_MS;
           const bLive = b.online && Date.now() - b.lastSeenMs <= ONLINE_STALE_WINDOW_MS;
           if (aLive !== bLive) return aLive ? -1 : 1;
-          return b.lastSeenMs - a.lastSeenMs;
+          return a.name.localeCompare(b.name, 'id');
         });
         setPresenceList(items);
       },
@@ -218,7 +219,7 @@ export function TeacherDashboard({
   }, []);
 
   useEffect(() => {
-    const q = query(collection(db, SUBMISSIONS_COLLECTION), limit(100));
+    const q = query(collection(db, SUBMISSIONS_COLLECTION), limit(200));
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
@@ -229,10 +230,23 @@ export function TeacherDashboard({
             typeof data.reflection === 'object' && data.reflection !== null
               ? (data.reflection as Record<string, unknown>)
               : {};
+          const rawDiag =
+            typeof data.missionDiagrams === 'object' && data.missionDiagrams !== null
+              ? (data.missionDiagrams as Record<string, unknown>)
+              : {};
+          const missionDiagrams: Record<string, DiagramState> = {};
+          for (const [k, v] of Object.entries(rawDiag)) {
+            if (isValidDiagramObject(v)) missionDiagrams[k] = v;
+          }
+
           return {
             id: snap.id,
             studentName:
               typeof data.studentName === 'string' ? data.studentName : 'Siswa',
+            className:
+              typeof data.className === 'string' && data.className.trim()
+                ? data.className.trim()
+                : 'Tanpa Kelas',
             groupName: typeof data.groupName === 'string' ? data.groupName : '',
             groupNumber:
               typeof data.groupNumber === 'string' ? data.groupNumber : '',
@@ -243,6 +257,7 @@ export function TeacherDashboard({
               typeof data.missionAnswers === 'object' && data.missionAnswers !== null
                 ? (data.missionAnswers as Record<string, string>)
                 : {},
+            missionDiagrams,
             exitTicketP1:
               typeof data.exitTicketP1 === 'object' && data.exitTicketP1 !== null
                 ? (data.exitTicketP1 as Record<string, string>)
@@ -300,20 +315,49 @@ export function TeacherDashboard({
     [submissions]
   );
 
+  // Available classes combining presets + any existing values
+  const allPresenceClasses = useMemo(() => {
+    const set = new Set<string>(CLASS_OPTIONS);
+    presenceList.forEach((p) => set.add(p.className));
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
+  }, [presenceList]);
+
+  const allSubClasses = useMemo(() => {
+    const set = new Set<string>(CLASS_OPTIONS);
+    submissions.forEach((s) => set.add(s.className));
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'id'));
+  }, [submissions]);
+
+  // Group presence records by class
+  const groupedPresence = useMemo(() => {
+    const filtered =
+      presenceClassFilter === 'all'
+        ? presenceList
+        : presenceList.filter((p) => p.className === presenceClassFilter);
+    const groups = new Map<string, PresenceRecord[]>();
+    for (const p of filtered) {
+      const list = groups.get(p.className) || [];
+      list.push(p);
+      groups.set(p.className, list);
+    }
+    return Array.from(groups.entries()).sort((a, b) => a[0].localeCompare(b[0], 'id'));
+  }, [presenceList, presenceClassFilter]);
+
   const filteredSubmissions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return submissions.filter((s) => {
+      if (subClassFilter !== 'all' && s.className !== subClassFilter) return false;
       if (meetingFilter !== 'all' && String(s.activeMeeting) !== meetingFilter) {
         return false;
       }
       if (!q) return true;
       return (
         s.studentName.toLowerCase().includes(q) ||
-        s.groupName.toLowerCase().includes(q) ||
-        s.groupNumber.toLowerCase().includes(q)
+        s.className.toLowerCase().includes(q) ||
+        s.groupName.toLowerCase().includes(q)
       );
     });
-  }, [submissions, searchQuery, meetingFilter]);
+  }, [submissions, searchQuery, subClassFilter, meetingFilter]);
 
   const selectedSubmission = useMemo(
     () => submissions.find((s) => s.id === selectedId) || null,
@@ -324,6 +368,37 @@ export function TeacherDashboard({
     setSelectedId(sub.id);
     setScoreDraft(sub.teacherScore !== null ? String(sub.teacherScore) : '');
     setNoteDraft(sub.teacherNote);
+  };
+
+  const handleDeletePresence = async (record: PresenceRecord) => {
+    try {
+      await deleteDoc(doc(db, PRESENCE_COLLECTION, record.id));
+      setConfirmDeletePresenceId(null);
+      onNotify(`${record.name} (${record.className}) telah dihapus & dikeluarkan.`);
+    } catch (error) {
+      onNotify('Gagal menghapus siswa dari daftar.');
+      handleFirestoreError(
+        error,
+        OperationType.DELETE,
+        `${PRESENCE_COLLECTION}/${record.id}`
+      );
+    }
+  };
+
+  const handleDeleteSubmission = async (sub: SubmissionRecord) => {
+    try {
+      await deleteDoc(doc(db, SUBMISSIONS_COLLECTION, sub.id));
+      setConfirmDeleteSubId(null);
+      if (selectedId === sub.id) setSelectedId(null);
+      onNotify(`Jawaban milik ${sub.studentName} telah dihapus.`);
+    } catch (error) {
+      onNotify('Gagal menghapus jawaban siswa.');
+      handleFirestoreError(
+        error,
+        OperationType.DELETE,
+        `${SUBMISSIONS_COLLECTION}/${sub.id}`
+      );
+    }
   };
 
   const handleSaveGrade = async (e: React.FormEvent) => {
@@ -362,6 +437,77 @@ export function TeacherDashboard({
       setSavingGrade(false);
     }
   };
+
+  // Helper to build strictly ordered mission answers + diagrams (Misi 1 -> Misi 6, Tahap 1 -> Tahap 4)
+  const orderedMissionBlocks = useMemo(() => {
+    if (!selectedSubmission) return [];
+    const blocks: {
+      missionId: string;
+      header: string;
+      items: {
+        qId: string;
+        stepLabel: string;
+        questionText: string;
+        answerText: string;
+        diagram: DiagramState | null;
+      }[];
+    }[] = [];
+
+    for (const m of MISSIONS) {
+      const items: {
+        qId: string;
+        stepLabel: string;
+        questionText: string;
+        answerText: string;
+        diagram: DiagramState | null;
+      }[] = [];
+
+      if (m.parts && m.parts.length > 0) {
+        for (const part of m.parts) {
+          for (const step of INVESTIGATION_STEPS) {
+            for (const q of part.screens[step.key].questions) {
+              const answerText = (selectedSubmission.missionAnswers[q.id] || '').trim();
+              const diagram = selectedSubmission.missionDiagrams[q.id] || null;
+              if (answerText || diagram) {
+                items.push({
+                  qId: q.id,
+                  stepLabel: `${part.label} · Tahap ${step.number}: ${step.label}`,
+                  questionText: q.text,
+                  answerText,
+                  diagram,
+                });
+              }
+            }
+          }
+        }
+      } else if (m.screens) {
+        for (const step of INVESTIGATION_STEPS) {
+          for (const q of m.screens[step.key].questions) {
+            const answerText = (selectedSubmission.missionAnswers[q.id] || '').trim();
+            const diagram = selectedSubmission.missionDiagrams[q.id] || null;
+            if (answerText || diagram) {
+              items.push({
+                qId: q.id,
+                stepLabel: `Tahap ${step.number}: ${step.label}`,
+                questionText: q.text,
+                answerText,
+                diagram,
+              });
+            }
+          }
+        }
+      }
+
+      if (items.length > 0) {
+        blocks.push({
+          missionId: m.id,
+          header: `${m.caseCode} · ${m.title}`,
+          items,
+        });
+      }
+    }
+    return blocks;
+  }, [selectedSubmission]);
 
   return (
     <div className="min-h-screen bg-[#EAF3FC] text-[#132338] flex flex-col">
@@ -496,22 +642,37 @@ export function TeacherDashboard({
           })}
         </nav>
 
-        {/* Tab 1: Real-time Presence */}
+        {/* Tab 1: Real-time Presence grouped by Class */}
         {activeTab === 'presence' && (
-          <section className="bg-white border border-[#C2D6EA] rounded-2xl p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <section className="bg-white border border-[#C2D6EA] rounded-2xl p-5 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-[#132338]">
-                  Siswa yang Sedang Login
+                  Siswa per Kelas
                 </h2>
                 <p className="text-xs text-[#455870]">
-                  Diperbarui secara otomatis saat siswa berpindah ruang belajar atau keluar.
+                  Menghapus siswa akan otomatis mengeluarkan mereka dari halaman belajar saat itu juga.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full self-start sm:self-auto">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>{onlineCount} aktif sekarang</span>
-              </span>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <select
+                  value={presenceClassFilter}
+                  onChange={(e) => setPresenceClassFilter(e.target.value)}
+                  aria-label="Filter kelas siswa online"
+                  className="rounded-lg border border-[#C2D6EA] bg-[#DCEAF8] px-3 py-2 text-xs font-semibold text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none cursor-pointer min-h-[38px]"
+                >
+                  <option value="all">Semua Kelas</option>
+                  {allPresenceClasses.map((cls) => (
+                    <option key={cls} value={cls}>
+                      {cls}
+                    </option>
+                  ))}
+                </select>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full whitespace-nowrap">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <span>{onlineCount} aktif</span>
+                </span>
+              </div>
             </div>
 
             {presenceError && (
@@ -520,49 +681,99 @@ export function TeacherDashboard({
               </p>
             )}
 
-            {presenceList.length === 0 ? (
+            {groupedPresence.length === 0 ? (
               <div className="rounded-xl border border-dashed border-[#C2D6EA] bg-[#EAF3FC]/60 p-8 text-center text-sm text-[#455870]">
-                Belum ada siswa yang masuk. Minta siswa membuka aplikasi dan mengisi nama mereka.
+                Belum ada siswa di kelas yang dipilih.
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {presenceList.map((p) => {
-                  const isLive =
-                    p.online && nowMs - p.lastSeenMs <= ONLINE_STALE_WINDOW_MS;
+              <div className="space-y-5">
+                {groupedPresence.map(([cls, list]) => {
+                  const classOnline = list.filter(
+                    (p) => p.online && nowMs - p.lastSeenMs <= ONLINE_STALE_WINDOW_MS
+                  ).length;
                   return (
-                    <article
-                      key={p.id}
-                      className="rounded-xl border border-[#C2D6EA] bg-[#EAF3FC]/50 p-4 flex flex-col gap-2"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                              isLive ? 'bg-emerald-500' : 'bg-slate-400'
-                            }`}
-                            aria-hidden="true"
-                          />
-                          <h3 className="font-semibold text-sm text-[#132338] break-words">
-                            {p.name}
-                          </h3>
-                        </div>
-                        <span
-                          className={`text-[11px] font-semibold shrink-0 ${
-                            isLive ? 'text-emerald-700' : 'text-[#586D85]'
-                          }`}
-                        >
-                          {isLive ? 'Online' : 'Offline'}
+                    <div key={cls} className="space-y-2.5">
+                      <div className="flex items-center justify-between border-b border-[#C2D6EA] pb-1.5">
+                        <h3 className="font-display text-sm font-bold text-[#1B5E9A]">
+                          Kelas {cls}
+                        </h3>
+                        <span className="text-xs font-semibold text-[#455870] tabular-nums">
+                          {classOnline} online / {list.length} siswa
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#455870]">
-                        <span>Ruang: {PAGE_LABELS[p.currentPage]}</span>
-                        <span className="font-mono">P{p.activeMeeting}</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {list.map((p) => {
+                          const isLive =
+                            p.online && nowMs - p.lastSeenMs <= ONLINE_STALE_WINDOW_MS;
+                          const confirming = confirmDeletePresenceId === p.id;
+                          return (
+                            <article
+                              key={p.id}
+                              className="rounded-xl border border-[#C2D6EA] bg-[#EAF3FC]/50 p-4 flex flex-col gap-2"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                      isLive ? 'bg-emerald-500' : 'bg-slate-400'
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                  <h4 className="font-semibold text-sm text-[#132338] break-words">
+                                    {p.name}
+                                  </h4>
+                                </div>
+                                <span
+                                  className={`text-[11px] font-semibold shrink-0 ${
+                                    isLive ? 'text-emerald-700' : 'text-[#586D85]'
+                                  }`}
+                                >
+                                  {isLive ? 'Online' : 'Offline'}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#455870]">
+                                <span>Ruang: {PAGE_LABELS[p.currentPage]}</span>
+                                <span className="font-mono">P{p.activeMeeting}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#C2D6EA]/70">
+                                <p className="inline-flex items-center gap-1 text-[11px] text-[#586D85]">
+                                  <Clock className="w-3 h-3" aria-hidden="true" />
+                                  <span>{formatTimeAgo(p.lastSeenMs, nowMs)}</span>
+                                </p>
+                                {confirming ? (
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleDeletePresence(p)}
+                                      className="px-2 py-1 rounded bg-[#BA1A1A] text-white text-[10px] font-semibold cursor-pointer"
+                                    >
+                                      Ya, hapus
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeletePresenceId(null)}
+                                      className="px-2 py-1 rounded bg-white border border-[#C2D6EA] text-[#132338] text-[10px] font-semibold cursor-pointer"
+                                    >
+                                      Batal
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeletePresenceId(p.id)}
+                                    aria-label={`Hapus dan keluarkan ${p.name}`}
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#BA1A1A] hover:underline cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                    <span>Keluarkan</span>
+                                  </button>
+                                )}
+                              </div>
+                            </article>
+                          );
+                        })}
                       </div>
-                      <p className="inline-flex items-center gap-1 text-[11px] text-[#586D85]">
-                        <Clock className="w-3 h-3" aria-hidden="true" />
-                        <span>{formatTimeAgo(p.lastSeenMs, nowMs)}</span>
-                      </p>
-                    </article>
+                    </div>
                   );
                 })}
               </div>
@@ -574,15 +785,13 @@ export function TeacherDashboard({
         {activeTab === 'submissions' && (
           <section className="space-y-4">
             <div className="bg-white border border-[#C2D6EA] rounded-2xl p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-lg font-bold text-[#132338]">
-                    Daftar Jawaban &amp; Nilai Siswa
-                  </h2>
-                  <p className="text-xs text-[#455870]">
-                    Klik nama siswa untuk membaca jawaban lengkap, skor pemanasan, refleksi, dan memberi nilai.
-                  </p>
-                </div>
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#132338]">
+                  Daftar Jawaban &amp; Nilai Siswa
+                </h2>
+                <p className="text-xs text-[#455870]">
+                  Klik nama siswa untuk membaca jawaban berurutan dari Misi 1 beserta gambar diagramnya, lalu beri nilai atau hapus bila perlu.
+                </p>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2.5">
@@ -592,10 +801,23 @@ export function TeacherDashboard({
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari nama siswa atau kelompok..."
+                    placeholder="Cari nama siswa atau kelas..."
                     className="w-full rounded-xl border border-[#C2D6EA] bg-[#DCEAF8] pl-9 pr-3.5 py-2 text-sm text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none min-h-[42px]"
                   />
                 </div>
+                <select
+                  value={subClassFilter}
+                  onChange={(e) => setSubClassFilter(e.target.value)}
+                  aria-label="Filter kelas jawaban siswa"
+                  className="rounded-xl border border-[#C2D6EA] bg-[#DCEAF8] px-3 py-2 text-xs font-semibold text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none cursor-pointer min-h-[42px]"
+                >
+                  <option value="all">Semua Kelas</option>
+                  {allSubClasses.map((cls) => (
+                    <option key={cls} value={cls}>
+                      Kelas {cls}
+                    </option>
+                  ))}
+                </select>
                 <div className="flex gap-1.5">
                   {(
                     [
@@ -632,46 +854,76 @@ export function TeacherDashboard({
                 </div>
               ) : (
                 <div className="divide-y divide-[#C2D6EA] border border-[#C2D6EA] rounded-xl overflow-hidden">
-                  {filteredSubmissions.map((sub) => (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() => handleOpenSubmission(sub)}
-                      className="w-full text-left bg-white hover:bg-[#EAF3FC] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 transition-colors cursor-pointer"
-                    >
-                      <div className="space-y-0.5 min-w-0">
-                        <p className="font-semibold text-sm text-[#132338] break-words">
-                          {sub.studentName}
-                          {(sub.groupName || sub.groupNumber) && (
-                            <span className="font-normal text-[#455870]">
-                              {' '}
-                              · {sub.groupName || `Kelompok ${sub.groupNumber}`}
+                  {filteredSubmissions.map((sub) => {
+                    const confirming = confirmDeleteSubId === sub.id;
+                    return (
+                      <div
+                        key={sub.id}
+                        className="bg-white hover:bg-[#EAF3FC]/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleOpenSubmission(sub)}
+                          className="text-left space-y-0.5 min-w-0 flex-1 cursor-pointer"
+                        >
+                          <p className="font-semibold text-sm text-[#132338] break-words">
+                            {sub.studentName}{' '}
+                            <span className="font-semibold text-[#1B5E9A] text-xs">
+                              · {sub.className}
+                            </span>
+                          </p>
+                          <p className="text-xs text-[#586D85]">
+                            Pertemuan {sub.activeMeeting} · Dikirim{' '}
+                            {formatTimestamp(sub.submittedAtMs)} · Pemanasan:{' '}
+                            <span className="font-mono">
+                              {sub.warmupScore !== null
+                                ? `${sub.warmupScore}/${sub.warmupTotal}`
+                                : '-'}
+                            </span>
+                          </p>
+                        </button>
+                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                          {sub.status === 'graded' ? (
+                            <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold font-mono tabular-nums">
+                              Nilai: {sub.teacherScore ?? '-'}
+                            </span>
+                          ) : (
+                            <span className="px-3 py-1 rounded-full bg-[#DCEAF8] border border-[#C2D6EA] text-[#1B5E9A] text-xs font-semibold">
+                              Perlu dinilai
                             </span>
                           )}
-                        </p>
-                        <p className="text-xs text-[#586D85]">
-                          Pertemuan {sub.activeMeeting} · Dikirim{' '}
-                          {formatTimestamp(sub.submittedAtMs)} · Pemanasan:{' '}
-                          <span className="font-mono">
-                            {sub.warmupScore !== null
-                              ? `${sub.warmupScore}/${sub.warmupTotal}`
-                              : '-'}
-                          </span>
-                        </p>
+                          {confirming ? (
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteSubmission(sub)}
+                                className="px-2.5 py-1 rounded bg-[#BA1A1A] text-white text-[11px] font-semibold cursor-pointer"
+                              >
+                                Ya, hapus
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteSubId(null)}
+                                className="px-2.5 py-1 rounded bg-[#DCEAF8] border border-[#C2D6EA] text-[#132338] text-[11px] font-semibold cursor-pointer"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteSubId(sub.id)}
+                              aria-label={`Hapus jawaban ${sub.studentName}`}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-red-200 bg-red-50 text-[#BA1A1A] text-[11px] font-semibold hover:bg-red-100 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Hapus</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {sub.status === 'graded' ? (
-                          <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold font-mono tabular-nums">
-                            Nilai: {sub.teacherScore ?? '-'}
-                          </span>
-                        ) : (
-                          <span className="px-3 py-1 rounded-full bg-[#DCEAF8] border border-[#C2D6EA] text-[#1B5E9A] text-xs font-semibold">
-                            Perlu dinilai
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -819,7 +1071,7 @@ export function TeacherDashboard({
         )}
       </main>
 
-      {/* Modal Detail Jawaban & Penilaian */}
+      {/* Modal Detail Jawaban & Penilaian (Urut Misi 1 -> 6 + Gambar Diagram Asli) */}
       {selectedSubmission && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -836,15 +1088,12 @@ export function TeacherDashboard({
             <div className="px-5 py-4 bg-[#1B5E9A] text-white flex items-center justify-between gap-3 shrink-0">
               <div className="min-w-0">
                 <h2 className="font-display text-base sm:text-lg font-bold break-words">
-                  {selectedSubmission.studentName}
+                  {selectedSubmission.studentName} · Kelas {selectedSubmission.className}
                 </h2>
                 <p className="text-xs text-[#D4E7FA]">
                   Pertemuan {selectedSubmission.activeMeeting}
-                  {selectedSubmission.groupName || selectedSubmission.groupNumber
-                    ? ` · ${
-                        selectedSubmission.groupName ||
-                        `Kelompok ${selectedSubmission.groupNumber}`
-                      }`
+                  {selectedSubmission.groupNumber
+                    ? ` · Kelompok ${selectedSubmission.groupNumber}`
                     : ''}
                   {selectedSubmission.groupMembers
                     ? ` · Anggota: ${selectedSubmission.groupMembers}`
@@ -928,78 +1177,50 @@ export function TeacherDashboard({
                 </div>
               </form>
 
-              {/* Jawaban Misi */}
-              <div className="bg-white border border-[#C2D6EA] rounded-xl p-4 space-y-3">
+              {/* Jawaban Misi Berurutan dari Misi 1 + Gambar Diagram Asli */}
+              <div className="bg-white border border-[#C2D6EA] rounded-xl p-4 space-y-4">
                 <h3 className="font-display text-sm font-bold text-[#132338]">
-                  Jawaban Misi Detective
+                  Jawaban Misi Detective (Urut dari Misi 1)
                 </h3>
-                {Object.keys(selectedSubmission.missionAnswers).length === 0 ? (
+                {orderedMissionBlocks.length === 0 ? (
                   <p className="text-xs text-[#586D85]">
                     Belum ada jawaban misi yang dikirimkan.
                   </p>
                 ) : (
-                  <div className="space-y-2.5">
-                    {Object.entries(selectedSubmission.missionAnswers).map(
-                      ([qId, val]) => (
-                        <div
-                          key={qId}
-                          className="rounded-lg border border-[#C2D6EA] bg-[#EAF3FC]/60 p-3 space-y-1"
-                        >
-                          <p className="text-[11px] font-semibold text-[#1B5E9A]">
-                            {questionLabels[qId] || qId}
-                          </p>
-                          <p className="text-sm text-[#132338] whitespace-pre-wrap break-words">
-                            {val}
-                          </p>
+                  <div className="space-y-4">
+                    {orderedMissionBlocks.map((block) => (
+                      <div
+                        key={block.missionId}
+                        className="rounded-xl border border-[#C2D6EA] bg-[#EAF3FC]/50 p-3.5 space-y-3"
+                      >
+                        <h4 className="font-display text-xs sm:text-sm font-bold text-[#1B5E9A] border-b border-[#C2D6EA] pb-1.5">
+                          {block.header}
+                        </h4>
+                        <div className="space-y-3">
+                          {block.items.map((item) => (
+                            <div
+                              key={item.qId}
+                              className="bg-white border border-[#C2D6EA] rounded-lg p-3 space-y-2"
+                            >
+                              <p className="text-[11px] font-mono font-semibold text-[#586D85]">
+                                {item.stepLabel}
+                              </p>
+                              <p className="text-xs font-semibold text-[#132338]">
+                                {item.questionText}
+                              </p>
+                              {item.diagram && (
+                                <DiagramPreview diagram={item.diagram} />
+                              )}
+                              {item.answerText && (
+                                <p className="text-sm text-[#132338] whitespace-pre-wrap break-words bg-[#EAF3FC]/60 border border-[#C2D6EA] rounded-lg p-2.5">
+                                  {item.answerText}
+                                </p>
+                              )}
+                            </div>
+                          ))}
                         </div>
-                      )
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Exit Ticket */}
-              <div className="bg-white border border-[#C2D6EA] rounded-xl p-4 space-y-3">
-                <h3 className="font-display text-sm font-bold text-[#132338]">
-                  Exit Ticket
-                </h3>
-                {Object.keys(selectedSubmission.exitTicketP1).length === 0 &&
-                Object.keys(selectedSubmission.exitTicketP2).length === 0 ? (
-                  <p className="text-xs text-[#586D85]">
-                    Belum ada jawaban Exit Ticket.
-                  </p>
-                ) : (
-                  <div className="space-y-2.5">
-                    {Object.entries(selectedSubmission.exitTicketP1).map(
-                      ([id, val]) => (
-                        <div
-                          key={id}
-                          className="rounded-lg border border-[#C2D6EA] bg-[#EAF3FC]/60 p-3 space-y-1"
-                        >
-                          <p className="text-[11px] font-semibold text-[#1B5E9A]">
-                            Exit Ticket P1 · {id}
-                          </p>
-                          <p className="text-sm text-[#132338] whitespace-pre-wrap break-words">
-                            {val}
-                          </p>
-                        </div>
-                      )
-                    )}
-                    {Object.entries(selectedSubmission.exitTicketP2).map(
-                      ([id, val]) => (
-                        <div
-                          key={id}
-                          className="rounded-lg border border-[#C2D6EA] bg-[#EAF3FC]/60 p-3 space-y-1"
-                        >
-                          <p className="text-[11px] font-semibold text-[#1B5E9A]">
-                            Exit Ticket P2 · {id}
-                          </p>
-                          <p className="text-sm text-[#132338] whitespace-pre-wrap break-words">
-                            {val}
-                          </p>
-                        </div>
-                      )
-                    )}
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

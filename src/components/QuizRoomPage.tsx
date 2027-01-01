@@ -24,6 +24,7 @@ interface QuizRoomPageProps {
   onSaveWarmupScore?: (score: number) => void;
   onSubmitToTeacher?: () => void | Promise<void>;
   isSubmitting?: boolean;
+  submitError?: string;
   submissionStatus?: 'submitted' | 'graded' | null;
   teacherScore?: number | null;
   teacherNote?: string;
@@ -135,6 +136,7 @@ export function QuizRoomPage({
   onSaveWarmupScore,
   onSubmitToTeacher,
   isSubmitting = false,
+  submitError = '',
   submissionStatus = null,
   teacherScore = null,
   teacherNote = '',
@@ -588,6 +590,15 @@ export function QuizRoomPage({
                   </p>
                 )}
               </div>
+            )}
+
+            {submitError && (
+              <p
+                role="alert"
+                className="rounded-[8px] border border-[#BA1A1A]/30 bg-red-50 px-3.5 py-2.5 text-[12px] font-medium text-[#BA1A1A] leading-relaxed"
+              >
+                {submitError}
+              </p>
             )}
 
             <button

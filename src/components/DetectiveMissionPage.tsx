@@ -53,6 +53,7 @@ interface DetectiveMissionPageProps {
   onNotify: (msg: string) => void;
   onSubmitToTeacher?: () => void | Promise<void>;
   isSubmitting?: boolean;
+  submitError?: string;
   submissionStatus?: 'submitted' | 'graded' | null;
   teacherScore?: number | null;
   teacherNote?: string;
@@ -354,6 +355,7 @@ export function DetectiveMissionPage({
   onNotify,
   onSubmitToTeacher,
   isSubmitting = false,
+  submitError = '',
   submissionStatus = null,
   teacherScore = null,
   teacherNote = '',
@@ -1170,6 +1172,14 @@ export function DetectiveMissionPage({
                     </p>
                   )}
                 </div>
+              )}
+              {submitError && (
+                <p
+                  role="alert"
+                  className="rounded-lg border border-[#BA1A1A]/30 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-[#BA1A1A] leading-relaxed"
+                >
+                  {submitError}
+                </p>
               )}
               <button
                 type="button"

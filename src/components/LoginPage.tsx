@@ -20,9 +20,21 @@ import {
   TEACHER_USERNAME_DOMAIN,
 } from '../firebase';
 
+export const CLASS_OPTIONS = [
+  'VIII A',
+  'VIII B',
+  'VIII C',
+  'VIII D',
+  'VIII E',
+  'VIII F',
+  'VIII G',
+  'VIII H',
+] as const;
+
 interface LoginPageProps {
   initialStudentName?: string;
-  onStudentLoginSuccess: (studentName: string) => void;
+  initialStudentClass?: string;
+  onStudentLoginSuccess: (studentName: string, className: string) => void;
   onTeacherLoginSuccess: () => void;
 }
 
@@ -57,11 +69,13 @@ function formatAuthError(code: string, role: RoleTab): string {
 
 export function LoginPage({
   initialStudentName = '',
+  initialStudentClass = '',
   onStudentLoginSuccess,
   onTeacherLoginSuccess,
 }: LoginPageProps) {
   const [role, setRole] = useState<RoleTab>('student');
   const [studentName, setStudentName] = useState(initialStudentName);
+  const [studentClass, setStudentClass] = useState(initialStudentClass);
 
   const [teacherUsername, setTeacherUsername] = useState('');
   const [teacherPassword, setTeacherPassword] = useState('');
@@ -73,8 +87,13 @@ export function LoginPage({
   const handleStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanedName = studentName.trim().slice(0, 60);
+    const cleanedClass = studentClass.trim().slice(0, 20);
     if (!cleanedName) {
       setErrorMsg('Tuliskan nama lengkapmu terlebih dahulu.');
+      return;
+    }
+    if (!cleanedClass) {
+      setErrorMsg('Pilih kelasmu terlebih dahulu.');
       return;
     }
 
@@ -82,7 +101,7 @@ export function LoginPage({
     setSubmitting(true);
     try {
       await signInAnonymously(auth);
-      onStudentLoginSuccess(cleanedName);
+      onStudentLoginSuccess(cleanedName, cleanedClass);
     } catch (error) {
       const code =
         typeof error === 'object' && error !== null && 'code' in error
@@ -240,9 +259,29 @@ export function LoginPage({
                     }}
                     maxLength={60}
                     autoComplete="name"
-                    placeholder="Contoh: Nadia Putri"
                     className="w-full rounded-xl border border-[#C2D6EA] bg-[#DCEAF8] px-3.5 py-2.5 text-sm text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none min-h-[44px]"
                   />
+                </label>
+
+                <label className="block space-y-1.5">
+                  <span className="text-xs font-semibold text-[#132338]">
+                    Kelas <span className="text-[#BA1A1A]">*</span>
+                  </span>
+                  <select
+                    value={studentClass}
+                    onChange={(e) => {
+                      setStudentClass(e.target.value);
+                      if (errorMsg) setErrorMsg('');
+                    }}
+                    className="w-full rounded-xl border border-[#C2D6EA] bg-[#DCEAF8] px-3.5 py-2.5 text-sm text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none min-h-[44px] cursor-pointer"
+                  >
+                    <option value="">-- Pilih Kelas --</option>
+                    {CLASS_OPTIONS.map((cls) => (
+                      <option key={cls} value={cls}>
+                        Kelas {cls}
+                      </option>
+                    ))}
+                  </select>
                 </label>
 
                 {errorMsg && (

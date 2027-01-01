@@ -39,7 +39,7 @@
     },
     "StudentPresence": {
       "title": "StudentPresence",
-      "description": "Real-time presence heartbeat showing which student is currently logged in and on which page.",
+      "description": "Real-time presence heartbeat showing which student is currently logged in, their class, and their current page.",
       "type": "object",
       "properties": {
         "name": {
@@ -47,6 +47,12 @@
           "minLength": 1,
           "maxLength": 60,
           "description": "Display name entered by the student on login."
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Class selected by the student (e.g., VIII A)."
         },
         "online": {
           "type": "boolean",
@@ -73,11 +79,11 @@
           "description": "Server timestamp of the latest presence update."
         }
       },
-      "required": ["name", "online", "currentPage", "activeMeeting", "role", "lastSeen"]
+      "required": ["name", "className", "online", "currentPage", "activeMeeting", "role", "lastSeen"]
     },
     "StudentSubmission": {
       "title": "StudentSubmission",
-      "description": "Student worksheet answers, exit tickets, warm-up score, reflection notes, and teacher grading fields.",
+      "description": "Student worksheet answers, interactive diagrams, exit tickets, warm-up score, reflection notes, and teacher grading fields.",
       "type": "object",
       "properties": {
         "studentName": {
@@ -85,6 +91,12 @@
           "minLength": 1,
           "maxLength": 60,
           "description": "Display name of the submitting student."
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Class selected by the student (e.g., VIII A)."
         },
         "groupName": {
           "type": "string",
@@ -109,7 +121,12 @@
         "missionAnswers": {
           "type": "object",
           "maxProperties": 120,
-          "description": "Native map of question IDs to student answer strings (and diagram summaries)."
+          "description": "Native map of question IDs to student answer strings."
+        },
+        "missionDiagrams": {
+          "type": "object",
+          "maxProperties": 20,
+          "description": "Native map of diagram question IDs to structured DiagramState objects for exact SVG rendering."
         },
         "exitTicketP1": {
           "type": "object",
@@ -175,11 +192,13 @@
       },
       "required": [
         "studentName",
+        "className",
         "groupName",
         "groupNumber",
         "groupMembers",
         "activeMeeting",
         "missionAnswers",
+        "missionDiagrams",
         "exitTicketP1",
         "exitTicketP2",
         "reflection",
@@ -205,11 +224,11 @@
     },
     "/presence/{userId}": {
       "schema": { "$ref": "StudentPresence" },
-      "description": "Student real-time presence docs; readable as a list only by verified teachers."
+      "description": "Student real-time presence docs with class; list/delete allowed only by verified teachers."
     },
     "/submissions/{userId}": {
       "schema": { "$ref": "StudentSubmission" },
-      "description": "Student submitted answers and teacher grading docs; students access only their own doc, teachers can list and grade."
+      "description": "Student submitted answers, diagrams, and teacher grading docs; students access only their own doc, teachers can list, grade, and delete."
     }
   }
 }

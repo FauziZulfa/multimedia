@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Minus,
   Plus,
@@ -167,12 +167,40 @@ function clientPointToSvg(
   clientX: number,
   clientY: number
 ): { x: number; y: number } {
+  const ctm = svg.getScreenCTM();
+  if (ctm) {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const svgPt = pt.matrixTransform(ctm.inverse());
+    return { x: svgPt.x, y: svgPt.y };
+  }
   const rect = svg.getBoundingClientRect();
   const vb = svg.viewBox.baseVal;
+  if (!rect.width || !rect.height) return { x: 0, y: 0 };
   return {
     x: ((clientX - rect.left) / rect.width) * vb.width,
     y: ((clientY - rect.top) / rect.height) * vb.height,
   };
+}
+
+function getTouchOrMouseClient(ev: PointerEvent | TouchEvent | MouseEvent): {
+  clientX: number;
+  clientY: number;
+} | null {
+  if ('touches' in ev) {
+    if (ev.touches.length > 0) {
+      return { clientX: ev.touches[0].clientX, clientY: ev.touches[0].clientY };
+    }
+    if (ev.changedTouches.length > 0) {
+      return {
+        clientX: ev.changedTouches[0].clientX,
+        clientY: ev.changedTouches[0].clientY,
+      };
+    }
+    return null;
+  }
+  return { clientX: ev.clientX, clientY: ev.clientY };
 }
 
 function getPieAngles(dividers: number[]): { start: number; end: number; size: number }[] {
@@ -281,11 +309,17 @@ export function BarChartBuilder({
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [draggingBarId, setDraggingBarId] = useState<string | null>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const scale = useMemo(
     () => parseAxisScale(data.yMin, data.yMax, data.yStep),
     [data.yMin, data.yMax, data.yStep]
   );
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
 
   // Roomier SVG coordinate system with gentle horizontal scroll on narrow phones
   const width = 560;
@@ -303,38 +337,60 @@ export function BarChartBuilder({
     return marginTop + plotH - Math.max(0, Math.min(1, ratio)) * plotH;
   };
 
-  const yToValue = (y: number) => {
-    if (!scale.valid) return 0;
-    const ratio = (marginTop + plotH - y) / plotH;
-    const raw = scale.min + ratio * (scale.max - scale.min);
-    return snapValue(raw, scale.min, scale.max, scale.step);
-  };
+  useEffect(() => {
+    if (!draggingBarId) return;
 
-  const updateBarValueFromPointer = (barId: string, clientX: number, clientY: number) => {
-    if (!svgRef.current || !scale.valid) return;
-    const pt = clientPointToSvg(svgRef.current, clientX, clientY);
-    const nextVal = yToValue(pt.y);
-    onChange({
-      ...data,
-      bars: data.bars.map((b) => (b.id === barId ? { ...b, value: nextVal } : b)),
-    });
-  };
+    const applyMove = (clientX: number, clientY: number) => {
+      const svg = svgRef.current;
+      const sc = scaleRef.current;
+      if (!svg || !sc.valid) return;
+      const pt = clientPointToSvg(svg, clientX, clientY);
+      const ratio = (marginTop + plotH - pt.y) / plotH;
+      const raw = sc.min + ratio * (sc.max - sc.min);
+      const nextVal = snapValue(raw, sc.min, sc.max, sc.step);
+      const current = dataRef.current;
+      onChangeRef.current({
+        ...current,
+        bars: current.bars.map((b) =>
+          b.id === draggingBarId ? { ...b, value: nextVal } : b
+        ),
+      });
+    };
 
-  const handleBarPointerDown = (barId: string, e: React.PointerEvent) => {
+    const handlePointerMove = (ev: PointerEvent) => {
+      ev.preventDefault();
+      applyMove(ev.clientX, ev.clientY);
+    };
+    const handleTouchMove = (ev: TouchEvent) => {
+      const pt = getTouchOrMouseClient(ev);
+      if (!pt) return;
+      ev.preventDefault();
+      applyMove(pt.clientX, pt.clientY);
+    };
+    const stopDrag = () => setDraggingBarId(null);
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', stopDrag);
+    window.addEventListener('pointercancel', stopDrag);
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', stopDrag);
+    window.addEventListener('touchcancel', stopDrag);
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopDrag);
+      window.removeEventListener('pointercancel', stopDrag);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', stopDrag);
+      window.removeEventListener('touchcancel', stopDrag);
+    };
+  }, [draggingBarId, marginTop, plotH]);
+
+  const startBarHandleDrag = (barId: string, e: React.PointerEvent | React.TouchEvent) => {
     if (!scale.valid) return;
-    e.preventDefault();
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    e.stopPropagation();
+    if ('cancelable' in e && e.cancelable) e.preventDefault();
     setDraggingBarId(barId);
-    updateBarValueFromPointer(barId, e.clientX, e.clientY);
-  };
-
-  const handleBarPointerMove = (barId: string, e: React.PointerEvent) => {
-    if (draggingBarId !== barId) return;
-    updateBarValueFromPointer(barId, e.clientX, e.clientY);
-  };
-
-  const handleBarPointerUp = () => {
-    setDraggingBarId(null);
   };
 
   const slotW = plotW / Math.max(1, data.bars.length);
@@ -379,7 +435,7 @@ export function BarChartBuilder({
             Kanvas Diagram Batang
           </p>
           <p className="text-xs text-slate-600 mt-0.5">
-            Isi judul, nama kedua sumbu, dan skala sumbu tegak. Setelah skala terisi, seret ujung atas batang atau geser slider untuk mengatur tingginya.
+            Isi judul, nama kedua sumbu, dan skala sumbu tegak. Setelah skala terisi, geser <strong>pegangan oranye</strong> di ujung atas batang atau slider di bawah untuk mengubah tinggi batang (mengetuk area grafik tidak mengubah nilai).
           </p>
         </div>
         <button
@@ -588,24 +644,7 @@ export function BarChartBuilder({
               const isDragging = draggingBarId === bar.id;
               return (
                 <g key={bar.id}>
-                  {/* Invisible hit track for dragging anywhere in the column */}
-                  {scale.valid && (
-                    <rect
-                      x={x - 8}
-                      y={marginTop}
-                      width={barW + 16}
-                      height={plotH}
-                      fill="transparent"
-                      className="cursor-ns-resize"
-                      style={{ touchAction: 'none' }}
-                      onPointerDown={(e) => handleBarPointerDown(bar.id, e)}
-                      onPointerMove={(e) => handleBarPointerMove(bar.id, e)}
-                      onPointerUp={handleBarPointerUp}
-                      onPointerCancel={handleBarPointerUp}
-                    />
-                  )}
-
-                  {/* Bar fill */}
+                  {/* Bar fill (non-interactive so accidental touch/scroll never shifts value) */}
                   <rect
                     x={x}
                     y={topY}
@@ -616,33 +655,49 @@ export function BarChartBuilder({
                     className="pointer-events-none transition-colors"
                   />
 
-                  {/* Draggable amber handle cap */}
+                  {/* Dedicated draggable amber handle cap ONLY */}
                   {scale.valid && (
                     <g
                       className="cursor-ns-resize"
                       style={{ touchAction: 'none' }}
-                      onPointerDown={(e) => handleBarPointerDown(bar.id, e)}
-                      onPointerMove={(e) => handleBarPointerMove(bar.id, e)}
-                      onPointerUp={handleBarPointerUp}
-                      onPointerCancel={handleBarPointerUp}
+                      onPointerDown={(e) => startBarHandleDrag(bar.id, e)}
+                      onTouchStart={(e) => startBarHandleDrag(bar.id, e)}
                     >
+                      {/* Generous invisible finger target centered on handle cap */}
                       <rect
-                        x={x}
-                        y={topY - 5}
-                        width={barW}
-                        height={10}
-                        rx={3}
-                        fill="#f59e0b"
+                        x={x - 10}
+                        y={topY - 22}
+                        width={barW + 20}
+                        height={44}
+                        rx={8}
+                        fill="transparent"
+                      />
+                      <rect
+                        x={x - 2}
+                        y={topY - 7}
+                        width={barW + 4}
+                        height={14}
+                        rx={5}
+                        fill={isDragging ? '#d97706' : '#f59e0b'}
                         stroke="#ffffff"
-                        strokeWidth={1.5}
+                        strokeWidth={2}
                       />
                       <line
-                        x1={cx - 10}
-                        y1={topY}
-                        x2={cx + 10}
-                        y2={topY}
+                        x1={cx - 12}
+                        y1={topY - 2}
+                        x2={cx + 12}
+                        y2={topY - 2}
                         stroke="#78350f"
-                        strokeWidth={1.5}
+                        strokeWidth={1.6}
+                        strokeLinecap="round"
+                      />
+                      <line
+                        x1={cx - 12}
+                        y1={topY + 2}
+                        x2={cx + 12}
+                        y2={topY + 2}
+                        stroke="#78350f"
+                        strokeWidth={1.6}
                         strokeLinecap="round"
                       />
                     </g>
@@ -779,11 +834,17 @@ export function LineChartBuilder({
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [draggingIdx, setDraggingIdx] = useState<number | null>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const scale = useMemo(
     () => parseAxisScale(data.yMin, data.yMax, data.yStep),
     [data.yMin, data.yMax, data.yStep]
   );
+  const scaleRef = useRef(scale);
+  scaleRef.current = scale;
 
   const width = 560;
   const height = 330;
@@ -806,69 +867,60 @@ export function LineChartBuilder({
     return marginTop + plotH - Math.max(0, Math.min(1, ratio)) * plotH;
   };
 
-  const yToValue = (y: number) => {
-    const ratio = (marginTop + plotH - y) / plotH;
-    const raw = scale.min + ratio * (scale.max - scale.min);
-    return snapValue(raw, scale.min, scale.max, scale.step);
-  };
+  useEffect(() => {
+    if (draggingIdx === null) return;
 
-  const nearestColIndex = (x: number) => {
-    let best = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < colCount; i++) {
-      const d = Math.abs(x - colX(i));
-      if (d < bestDist) {
-        bestDist = d;
-        best = i;
-      }
-    }
-    return best;
-  };
+    const applyMove = (clientX: number, clientY: number) => {
+      const svg = svgRef.current;
+      const sc = scaleRef.current;
+      if (!svg || !sc.valid) return;
+      const pt = clientPointToSvg(svg, clientX, clientY);
+      const ratio = (marginTop + plotH - pt.y) / plotH;
+      const raw = sc.min + ratio * (sc.max - sc.min);
+      const val = snapValue(raw, sc.min, sc.max, sc.step);
+      const current = dataRef.current;
+      onChangeRef.current({
+        ...current,
+        points: current.points.map((p, i) =>
+          i === draggingIdx ? { ...p, value: val } : p
+        ),
+      });
+    };
 
-  const plotAtClientPoint = (idx: number, clientY: number) => {
-    if (!svgRef.current || !scale.valid) return;
-    const pt = clientPointToSvg(svgRef.current, 0, clientY);
-    const val = yToValue(pt.y);
-    onChange({
-      ...data,
-      points: data.points.map((p, i) => (i === idx ? { ...p, value: val } : p)),
-    });
-  };
+    const handlePointerMove = (ev: PointerEvent) => {
+      ev.preventDefault();
+      applyMove(ev.clientX, ev.clientY);
+    };
+    const handleTouchMove = (ev: TouchEvent) => {
+      const pt = getTouchOrMouseClient(ev);
+      if (!pt) return;
+      ev.preventDefault();
+      applyMove(pt.clientX, pt.clientY);
+    };
+    const stopDrag = () => setDraggingIdx(null);
 
-  const handleGridClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!scale.valid || draggingIdx !== null || !svgRef.current) return;
-    const pt = clientPointToSvg(svgRef.current, e.clientX, e.clientY);
-    if (
-      pt.x < marginLeft - 24 ||
-      pt.x > width - marginRight + 24 ||
-      pt.y < marginTop - 16 ||
-      pt.y > marginTop + plotH + 16
-    ) {
-      return;
-    }
-    const idx = nearestColIndex(pt.x);
-    const val = yToValue(pt.y);
-    onChange({
-      ...data,
-      points: data.points.map((p, i) => (i === idx ? { ...p, value: val } : p)),
-    });
-  };
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', stopDrag);
+    window.addEventListener('pointercancel', stopDrag);
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', stopDrag);
+    window.addEventListener('touchcancel', stopDrag);
 
-  const handleDotPointerDown = (idx: number, e: React.PointerEvent) => {
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopDrag);
+      window.removeEventListener('pointercancel', stopDrag);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', stopDrag);
+      window.removeEventListener('touchcancel', stopDrag);
+    };
+  }, [draggingIdx, marginTop, plotH]);
+
+  const startDotHandleDrag = (idx: number, e: React.PointerEvent | React.TouchEvent) => {
     if (!scale.valid) return;
     e.stopPropagation();
-    e.preventDefault();
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    if ('cancelable' in e && e.cancelable) e.preventDefault();
     setDraggingIdx(idx);
-  };
-
-  const handleDotPointerMove = (idx: number, e: React.PointerEvent) => {
-    if (draggingIdx !== idx) return;
-    plotAtClientPoint(idx, e.clientY);
-  };
-
-  const handleDotPointerUp = () => {
-    setDraggingIdx(null);
   };
 
   const addColumn = () => {
@@ -903,7 +955,7 @@ export function LineChartBuilder({
             Kanvas Diagram Garis
           </p>
           <p className="text-xs text-slate-600 mt-0.5">
-            Isi judul, nama sumbu, skala sumbu tegak, dan label tiap kolom. Klik kisi-kisi untuk menempatkan titik data (garis menghubungkan titik secara otomatis).
+            Isi judul, nama sumbu, skala sumbu tegak, dan label kolom. Tekan <strong>Letakkan titik</strong> pada kartu kolom di bawah, lalu geser <strong>titik oranye</strong> atau slidernya (mengetuk kisi-kisi grafik tidak mengubah titik).
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -1036,10 +1088,7 @@ export function LineChartBuilder({
           <svg
             ref={svgRef}
             viewBox={`0 0 ${width} ${height}`}
-            onClick={handleGridClick}
-            className={`w-full min-w-[430px] sm:min-w-0 h-auto select-none ${
-              scale.valid ? 'cursor-crosshair' : ''
-            }`}
+            className="w-full min-w-[430px] sm:min-w-0 h-auto select-none"
             role="img"
             aria-label="Kisi-kisi interaktif diagram garis"
           >
@@ -1156,7 +1205,7 @@ export function LineChartBuilder({
               />
             )}
 
-            {/* Plotted Points */}
+            {/* Plotted Points (ONLY orange dot handle is draggable) */}
             {plottedPts.map((p) => {
               const cx = colX(p.idx);
               const cy = valueToY(p.value as number);
@@ -1166,23 +1215,21 @@ export function LineChartBuilder({
                   key={p.id}
                   style={{ touchAction: 'none' }}
                   className="cursor-ns-resize"
-                  onPointerDown={(e) => handleDotPointerDown(p.idx, e)}
-                  onPointerMove={(e) => handleDotPointerMove(p.idx, e)}
-                  onPointerUp={handleDotPointerUp}
-                  onPointerCancel={handleDotPointerUp}
+                  onPointerDown={(e) => startDotHandleDrag(p.idx, e)}
+                  onTouchStart={(e) => startDotHandleDrag(p.idx, e)}
                 >
-                  <circle cx={cx} cy={cy} r={14} fill="transparent" />
+                  <circle cx={cx} cy={cy} r={24} fill="transparent" />
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={isDrag ? 8 : 6.5}
+                    r={isDrag ? 10 : 8.5}
                     fill={isDrag ? '#d97706' : '#f59e0b'}
                     stroke="#0f172a"
-                    strokeWidth={2}
+                    strokeWidth={2.2}
                   />
                   <text
                     x={cx}
-                    y={Math.max(14, cy - 12)}
+                    y={Math.max(14, cy - 15)}
                     textAnchor="middle"
                     className="fill-slate-900 text-[11px] font-mono font-semibold pointer-events-none"
                   >
@@ -1260,9 +1307,58 @@ export function LineChartBuilder({
               aria-label={`Label kolom ${idx + 1}`}
               className="w-full rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
             />
-            <p className="text-[11px] font-mono text-slate-600 tabular-nums">
-              Titik: {p.value === null ? '—' : formatTick(p.value)}
-            </p>
+            {p.value === null ? (
+              <button
+                type="button"
+                disabled={!scale.valid}
+                onClick={() =>
+                  onChange({
+                    ...data,
+                    points: data.points.map((pt, i) =>
+                      i === idx ? { ...pt, value: scale.min } : pt
+                    ),
+                  })
+                }
+                className="w-full py-1.5 rounded bg-[#D4E7FA] hover:bg-[#C2D9F0] disabled:opacity-40 text-[11px] font-semibold text-[#1B5E9A] cursor-pointer"
+              >
+                + Letakkan titik
+              </button>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="range"
+                  disabled={!scale.valid}
+                  min={scale.valid ? scale.min : 0}
+                  max={scale.valid ? scale.max : 10}
+                  step={
+                    scale.valid
+                      ? Number.isInteger(scale.step) && scale.step >= 1
+                        ? scale.max - scale.min <= 10
+                          ? 0.5
+                          : 1
+                        : 0.1
+                      : 1
+                  }
+                  value={
+                    scale.valid
+                      ? Math.max(scale.min, Math.min(scale.max, p.value))
+                      : 0
+                  }
+                  onChange={(e) =>
+                    onChange({
+                      ...data,
+                      points: data.points.map((pt, i) =>
+                        i === idx ? { ...pt, value: Number(e.target.value) } : pt
+                      ),
+                    })
+                  }
+                  className="flex-1 min-w-0 accent-amber-600"
+                />
+                <span className="font-mono text-[11px] font-semibold text-slate-800 w-9 text-right tabular-nums shrink-0">
+                  {formatTick(p.value)}
+                </span>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -1282,6 +1378,10 @@ export function PieChartBuilder({
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [draggingDividerIdx, setDraggingDividerIdx] = useState<number | null>(null);
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
 
   const size = 340;
   const cx = size / 2;
@@ -1291,40 +1391,71 @@ export function PieChartBuilder({
   const slices = useMemo(() => getPieAngles(data.dividers), [data.dividers]);
 
   const setDividerAngle = (divIdx: number, rawAngle: number) => {
+    const current = dataRef.current;
     const minGap = 5;
-    const prevBound = divIdx === 0 ? 0 : data.dividers[divIdx - 1];
-    const nextBound = divIdx === data.dividers.length - 1 ? 360 : data.dividers[divIdx + 1];
+    const prevBound = divIdx === 0 ? 0 : current.dividers[divIdx - 1];
+    const nextBound =
+      divIdx === current.dividers.length - 1 ? 360 : current.dividers[divIdx + 1];
     const clamped = Math.max(prevBound + minGap, Math.min(nextBound - minGap, rawAngle));
     const rounded = Math.round(clamped);
-    const nextDividers = [...data.dividers];
-    nextDividers[divIdx] = Math.max(prevBound + minGap, Math.min(nextBound - minGap, rounded));
-    onChange({ ...data, dividers: nextDividers });
+    const nextDividers = [...current.dividers];
+    nextDividers[divIdx] = Math.max(
+      prevBound + minGap,
+      Math.min(nextBound - minGap, rounded)
+    );
+    onChangeRef.current({ ...current, dividers: nextDividers });
   };
 
-  const angleFromClientPoint = (clientX: number, clientY: number): number => {
-    if (!svgRef.current) return 0;
-    const pt = clientPointToSvg(svgRef.current, clientX, clientY);
-    const dx = pt.x - cx;
-    const dy = pt.y - cy;
-    let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-    if (deg < 0) deg += 360;
-    return deg;
-  };
+  useEffect(() => {
+    if (draggingDividerIdx === null) return;
 
-  const handleDividerPointerDown = (divIdx: number, e: React.PointerEvent) => {
-    e.preventDefault();
-    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    const applyMove = (clientX: number, clientY: number) => {
+      const svg = svgRef.current;
+      if (!svg) return;
+      const pt = clientPointToSvg(svg, clientX, clientY);
+      const dx = pt.x - cx;
+      const dy = pt.y - cy;
+      let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+      if (deg < 0) deg += 360;
+      setDividerAngle(draggingDividerIdx, deg);
+    };
+
+    const handlePointerMove = (ev: PointerEvent) => {
+      ev.preventDefault();
+      applyMove(ev.clientX, ev.clientY);
+    };
+    const handleTouchMove = (ev: TouchEvent) => {
+      const pt = getTouchOrMouseClient(ev);
+      if (!pt) return;
+      ev.preventDefault();
+      applyMove(pt.clientX, pt.clientY);
+    };
+    const stopDrag = () => setDraggingDividerIdx(null);
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', stopDrag);
+    window.addEventListener('pointercancel', stopDrag);
+    window.addEventListener('touchmove', handleTouchMove, { passive: false });
+    window.addEventListener('touchend', stopDrag);
+    window.addEventListener('touchcancel', stopDrag);
+
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', stopDrag);
+      window.removeEventListener('pointercancel', stopDrag);
+      window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', stopDrag);
+      window.removeEventListener('touchcancel', stopDrag);
+    };
+  }, [draggingDividerIdx, cx, cy]);
+
+  const startDividerHandleDrag = (
+    divIdx: number,
+    e: React.PointerEvent | React.TouchEvent
+  ) => {
+    e.stopPropagation();
+    if ('cancelable' in e && e.cancelable) e.preventDefault();
     setDraggingDividerIdx(divIdx);
-    setDividerAngle(divIdx, angleFromClientPoint(e.clientX, e.clientY));
-  };
-
-  const handleDividerPointerMove = (divIdx: number, e: React.PointerEvent) => {
-    if (draggingDividerIdx !== divIdx) return;
-    setDividerAngle(divIdx, angleFromClientPoint(e.clientX, e.clientY));
-  };
-
-  const handleDividerPointerUp = () => {
-    setDraggingDividerIdx(null);
   };
 
   const addDivider = () => {
@@ -1518,7 +1649,7 @@ export function PieChartBuilder({
             />
             <circle cx={cx} cy={cy - r} r={4} fill="#0f172a" />
 
-            {/* Draggable clock-hand divider lines */}
+            {/* Draggable clock-hand divider lines (ONLY handle tip/line rotates) */}
             {data.dividers.map((deg, idx) => {
               const tip = polarToCartesian(cx, cy, r, deg);
               const isDrag = draggingDividerIdx === idx;
@@ -1527,10 +1658,8 @@ export function PieChartBuilder({
                   key={idx}
                   style={{ touchAction: 'none' }}
                   className="cursor-grab active:cursor-grabbing"
-                  onPointerDown={(e) => handleDividerPointerDown(idx, e)}
-                  onPointerMove={(e) => handleDividerPointerMove(idx, e)}
-                  onPointerUp={handleDividerPointerUp}
-                  onPointerCancel={handleDividerPointerUp}
+                  onPointerDown={(e) => startDividerHandleDrag(idx, e)}
+                  onTouchStart={(e) => startDividerHandleDrag(idx, e)}
                 >
                   <line
                     x1={cx}
@@ -1538,7 +1667,7 @@ export function PieChartBuilder({
                     x2={tip.x}
                     y2={tip.y}
                     stroke="transparent"
-                    strokeWidth={16}
+                    strokeWidth={24}
                   />
                   <line
                     x1={cx}
@@ -1546,13 +1675,14 @@ export function PieChartBuilder({
                     x2={tip.x}
                     y2={tip.y}
                     stroke={isDrag ? '#fbbf24' : '#f59e0b'}
-                    strokeWidth={3}
+                    strokeWidth={3.5}
                     strokeLinecap="round"
                   />
+                  <circle cx={tip.x} cy={tip.y} r={26} fill="transparent" />
                   <circle
                     cx={tip.x}
                     cy={tip.y}
-                    r={isDrag ? 12 : 10}
+                    r={isDrag ? 14 : 12}
                     fill="#f59e0b"
                     stroke="#0f172a"
                     strokeWidth={2.2}
@@ -1664,4 +1794,296 @@ export function InteractiveDiagramField({
     return <LineChartBuilder data={current} onChange={onChange} />;
   }
   return <PieChartBuilder data={current} onChange={onChange} />;
+}
+
+/* =====================================================================
+ * Read-only SVG Diagram Preview (for Teacher Dashboard)
+ * ===================================================================== */
+export function DiagramPreview({ diagram }: { diagram: DiagramState }) {
+  if (diagram.type === 'bar') {
+    const scale = parseAxisScale(diagram.yMin, diagram.yMax, diagram.yStep);
+    const width = 520;
+    const height = 270;
+    const marginLeft = 58;
+    const marginRight = 18;
+    const marginTop = 24;
+    const marginBottom = 50;
+    const plotW = width - marginLeft - marginRight;
+    const plotH = height - marginTop - marginBottom;
+    const slotW = plotW / Math.max(1, diagram.bars.length);
+    const barW = Math.min(64, slotW * 0.56);
+    const valueToY = (v: number) => {
+      if (!scale.valid) return marginTop + plotH;
+      const ratio = (v - scale.min) / (scale.max - scale.min);
+      return marginTop + plotH - Math.max(0, Math.min(1, ratio)) * plotH;
+    };
+
+    return (
+      <div className="bg-white border border-[#C2D6EA] rounded-xl p-3 space-y-2">
+        <p className="text-center text-xs font-bold text-[#132338]">
+          {diagram.title.trim() || 'Diagram Batang'}
+        </p>
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
+          {scale.valid
+            ? scale.ticks.map((t) => {
+                const y = valueToY(t);
+                return (
+                  <g key={t}>
+                    <line
+                      x1={marginLeft}
+                      y1={y}
+                      x2={width - marginRight}
+                      y2={y}
+                      stroke={t === scale.min ? '#334155' : '#e2e8f0'}
+                      strokeWidth={t === scale.min ? 1.5 : 1}
+                    />
+                    <text
+                      x={marginLeft - 8}
+                      y={y + 4}
+                      textAnchor="end"
+                      className="fill-slate-600 text-[10px] font-mono"
+                    >
+                      {formatTick(t)}
+                    </text>
+                  </g>
+                );
+              })
+            : null}
+          <line
+            x1={marginLeft}
+            y1={marginTop}
+            x2={marginLeft}
+            y2={marginTop + plotH}
+            stroke="#334155"
+            strokeWidth={1.5}
+          />
+          <text
+            x={16}
+            y={marginTop + plotH / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 16 ${marginTop + plotH / 2})`}
+            className="fill-slate-700 text-[10px] font-semibold"
+          >
+            {diagram.yAxisName.trim() || 'Sumbu Y'}
+          </text>
+          <text
+            x={marginLeft + plotW / 2}
+            y={height - 8}
+            textAnchor="middle"
+            className="fill-slate-700 text-[10px] font-semibold"
+          >
+            {diagram.xAxisName.trim() || 'Sumbu X'}
+          </text>
+          {diagram.bars.map((b, idx) => {
+            const cx = marginLeft + slotW * idx + slotW / 2;
+            const x = cx - barW / 2;
+            const topY = valueToY(b.value);
+            const barH = Math.max(0, marginTop + plotH - topY);
+            return (
+              <g key={b.id}>
+                <rect x={x} y={topY} width={barW} height={barH} rx={3} fill="#1B5E9A" />
+                <text
+                  x={cx}
+                  y={Math.max(12, topY - 5)}
+                  textAnchor="middle"
+                  className="fill-slate-900 text-[10px] font-mono font-semibold"
+                >
+                  {formatTick(b.value)}
+                </text>
+                <text
+                  x={cx}
+                  y={marginTop + plotH + 18}
+                  textAnchor="middle"
+                  className="fill-slate-700 text-[10px]"
+                >
+                  {b.label.trim() || `K${idx + 1}`}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
+
+  if (diagram.type === 'line') {
+    const scale = parseAxisScale(diagram.yMin, diagram.yMax, diagram.yStep);
+    const width = 520;
+    const height = 270;
+    const marginLeft = 58;
+    const marginRight = 20;
+    const marginTop = 24;
+    const marginBottom = 50;
+    const plotW = width - marginLeft - marginRight;
+    const plotH = height - marginTop - marginBottom;
+    const colCount = diagram.points.length;
+    const colX = (idx: number) =>
+      colCount <= 1
+        ? marginLeft + plotW / 2
+        : marginLeft + (plotW / (colCount - 1)) * idx;
+    const valueToY = (v: number) => {
+      if (!scale.valid) return marginTop + plotH;
+      const ratio = (v - scale.min) / (scale.max - scale.min);
+      return marginTop + plotH - Math.max(0, Math.min(1, ratio)) * plotH;
+    };
+    const plotted = diagram.points
+      .map((p, idx) => ({ ...p, idx }))
+      .filter((p) => p.value !== null && scale.valid);
+    const poly = plotted.map((p) => `${colX(p.idx)},${valueToY(p.value as number)}`).join(' ');
+
+    return (
+      <div className="bg-white border border-[#C2D6EA] rounded-xl p-3 space-y-2">
+        <p className="text-center text-xs font-bold text-[#132338]">
+          {diagram.title.trim() || 'Diagram Garis'}
+        </p>
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto">
+          {scale.valid &&
+            scale.ticks.map((t) => {
+              const y = valueToY(t);
+              return (
+                <g key={t}>
+                  <line
+                    x1={marginLeft}
+                    y1={y}
+                    x2={width - marginRight}
+                    y2={y}
+                    stroke={t === scale.min ? '#334155' : '#e2e8f0'}
+                    strokeWidth={t === scale.min ? 1.5 : 1}
+                  />
+                  <text
+                    x={marginLeft - 8}
+                    y={y + 4}
+                    textAnchor="end"
+                    className="fill-slate-600 text-[10px] font-mono"
+                  >
+                    {formatTick(t)}
+                  </text>
+                </g>
+              );
+            })}
+          {diagram.points.map((p, idx) => (
+            <g key={p.id}>
+              <line
+                x1={colX(idx)}
+                y1={marginTop}
+                x2={colX(idx)}
+                y2={marginTop + plotH}
+                stroke={idx === 0 ? '#334155' : '#e2e8f0'}
+                strokeWidth={idx === 0 ? 1.5 : 1}
+              />
+              <text
+                x={colX(idx)}
+                y={marginTop + plotH + 18}
+                textAnchor="middle"
+                className="fill-slate-700 text-[10px] font-mono"
+              >
+                {p.label.trim() || `K${idx + 1}`}
+              </text>
+            </g>
+          ))}
+          <text
+            x={16}
+            y={marginTop + plotH / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 16 ${marginTop + plotH / 2})`}
+            className="fill-slate-700 text-[10px] font-semibold"
+          >
+            {diagram.yAxisName.trim() || 'Sumbu Y'}
+          </text>
+          <text
+            x={marginLeft + plotW / 2}
+            y={height - 8}
+            textAnchor="middle"
+            className="fill-slate-700 text-[10px] font-semibold"
+          >
+            {diagram.xAxisName.trim() || 'Sumbu X'}
+          </text>
+          {diagram.connected && plotted.length >= 2 && (
+            <polyline fill="none" stroke="#1B5E9A" strokeWidth={2.5} points={poly} />
+          )}
+          {plotted.map((p) => {
+            const cx = colX(p.idx);
+            const cy = valueToY(p.value as number);
+            return (
+              <g key={p.id}>
+                <circle cx={cx} cy={cy} r={5} fill="#f59e0b" stroke="#0f172a" strokeWidth={1.5} />
+                <text
+                  x={cx}
+                  y={Math.max(12, cy - 9)}
+                  textAnchor="middle"
+                  className="fill-slate-900 text-[10px] font-mono font-semibold"
+                >
+                  {formatTick(p.value as number)}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
+
+  const size = 240;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = 92;
+  const slices = getPieAngles(diagram.dividers);
+
+  return (
+    <div className="bg-white border border-[#C2D6EA] rounded-xl p-3 space-y-2">
+      <p className="text-center text-xs font-bold text-[#132338]">
+        {diagram.title.trim() || 'Diagram Lingkaran'}
+      </p>
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <svg viewBox={`0 0 ${size} ${size}`} className="w-48 h-48 shrink-0">
+          {slices.map((s, idx) => {
+            const color = PIE_SECTOR_COLORS[idx % PIE_SECTOR_COLORS.length];
+            const mid = (s.start + s.end) / 2;
+            const lp = polarToCartesian(cx, cy, r * 0.58, mid);
+            const pct = (s.size / 360) * 100;
+            return (
+              <g key={idx}>
+                <path
+                  d={describeSectorPath(cx, cy, r, s.start, s.end)}
+                  fill={color}
+                  stroke="#ffffff"
+                  strokeWidth={2}
+                />
+                {s.size >= 26 && (
+                  <text
+                    x={lp.x}
+                    y={lp.y + 3}
+                    textAnchor="middle"
+                    className="fill-white text-[9px] font-mono font-bold"
+                  >
+                    {formatTick(pct)}%
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        <ul className="space-y-1.5 text-xs text-[#132338] w-full sm:w-auto">
+          {slices.map((s, idx) => {
+            const color = PIE_SECTOR_COLORS[idx % PIE_SECTOR_COLORS.length];
+            const pct = (s.size / 360) * 100;
+            return (
+              <li key={idx} className="flex items-center gap-2">
+                <span
+                  className="w-3 h-3 rounded-sm shrink-0"
+                  style={{ backgroundColor: color }}
+                />
+                <span className="font-semibold">
+                  {(diagram.labels[idx] || '').trim() || `Juring ${idx + 1}`}:
+                </span>
+                <span className="font-mono text-[#455870]">
+                  {formatTick(s.size)}° ({formatTick(pct)}%)
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </div>
+  );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signOut, User } from 'firebase/auth';
 import {
   doc,
@@ -20,8 +20,10 @@ import {
   SUBMISSIONS_COLLECTION,
   TEACHER_EMAIL,
 } from './firebase';
+import { INVESTIGATION_STEPS, MISSIONS } from './data/defaults';
 import {
   AppPersistedState,
+  DiagramState,
   MeetingNumber,
   MissionProgress,
   PageId,
@@ -41,24 +43,26 @@ import { DetectiveMissionPage } from './components/DetectiveMissionPage';
 import { QuizRoomPage } from './components/QuizRoomPage';
 import { LoginPage } from './components/LoginPage';
 import { TeacherDashboard } from './components/TeacherDashboard';
-import { formatDiagramExportLines, isDiagramFilled } from './components/DiagramBuilders';
+import { isDiagramFilled } from './components/DiagramBuilders';
 
 const STUDENT_NAME_STORAGE_KEY = 'sinau-prabha-student-name';
+const STUDENT_CLASS_STORAGE_KEY = 'sinau-prabha-student-class';
 
-function loadSavedStudentName(): string {
+function loadSavedValue(key: string, maxLen: number): string {
   try {
-    return (window.localStorage.getItem(STUDENT_NAME_STORAGE_KEY) || '').slice(0, 60);
+    return (window.localStorage.getItem(key) || '').slice(0, maxLen);
   } catch {
     return '';
   }
 }
 
-function saveStudentName(name: string) {
+function saveValue(key: string, val: string, maxLen: number) {
   try {
-    if (name.trim()) {
-      window.localStorage.setItem(STUDENT_NAME_STORAGE_KEY, name.trim().slice(0, 60));
+    const cleaned = val.trim().slice(0, maxLen);
+    if (cleaned) {
+      window.localStorage.setItem(key, cleaned);
     } else {
-      window.localStorage.removeItem(STUDENT_NAME_STORAGE_KEY);
+      window.localStorage.removeItem(key);
     }
   } catch {
     // Ignore storage unavailability
@@ -83,6 +87,75 @@ function sanitizeMap(
   return out;
 }
 
+function cloneDiagramForFirestore(diagram: DiagramState): DiagramState {
+  // Strip any undefined properties cleanly so Firestore accepts the native object
+  return JSON.parse(JSON.stringify(diagram)) as DiagramState;
+}
+
+function validateBeforeSubmit(
+  state: AppPersistedState
+): { valid: true } | { valid: false; message: string } {
+  const accessibleMeetings: MeetingNumber[] = state.meeting2Unlocked ? [1, 2] : [1];
+  const missingMissions: string[] = [];
+
+  for (const m of MISSIONS) {
+    if (!accessibleMeetings.includes(m.meeting)) continue;
+    const prog = state.missions[m.id];
+    const qa = prog?.questionAnswers || {};
+    const diagrams = prog?.diagrams || {};
+    let missingCount = 0;
+
+    if (m.parts && m.parts.length > 0) {
+      for (const part of m.parts) {
+        for (const step of INVESTIGATION_STEPS) {
+          for (const q of part.screens[step.key].questions) {
+            const filled = q.diagramType
+              ? isDiagramFilled(diagrams[q.id])
+              : (qa[q.id] || '').trim().length > 0;
+            if (!filled) missingCount += 1;
+          }
+        }
+      }
+    } else if (m.screens) {
+      for (const step of INVESTIGATION_STEPS) {
+        for (const q of m.screens[step.key].questions) {
+          const filled = q.diagramType
+            ? isDiagramFilled(diagrams[q.id])
+            : (qa[q.id] || '').trim().length > 0;
+          if (!filled) missingCount += 1;
+        }
+      }
+    }
+
+    if (missingCount > 0) {
+      missingMissions.push(`${m.caseCode} (${missingCount} butir)`);
+    }
+  }
+
+  const missingReflection: string[] = [];
+  if (!state.reflection.keyInsight.trim()) missingReflection.push('Paling dipahami');
+  if (!state.reflection.challenge.trim()) missingReflection.push('Masih menantang');
+  if (!state.reflection.questionForTeacher.trim()) {
+    missingReflection.push('Pertanyaan');
+  }
+
+  if (missingMissions.length === 0 && missingReflection.length === 0) {
+    return { valid: true };
+  }
+
+  const parts: string[] = [];
+  if (missingMissions.length > 0) {
+    parts.push(`LKPD belum lengkap: ${missingMissions.join(', ')}`);
+  }
+  if (missingReflection.length > 0) {
+    parts.push(`Refleksi belum diisi: ${missingReflection.join(', ')}`);
+  }
+  return {
+    valid: false,
+    message: `Belum bisa mengirim jawaban. Lengkapi dulu semua bagian! ${parts.join(' · ')}.`,
+  };
+}
+
 export default function App() {
   const [state, setState] = useState<AppPersistedState>(() => loadAppState());
   const [activePage, setActivePage] = useState<PageId>('home');
@@ -92,16 +165,25 @@ export default function App() {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [isTeacher, setIsTeacher] = useState(false);
-  const [studentName, setStudentName] = useState<string>(() => loadSavedStudentName());
+  const [studentName, setStudentName] = useState<string>(() =>
+    loadSavedValue(STUDENT_NAME_STORAGE_KEY, 60)
+  );
+  const [studentClass, setStudentClass] = useState<string>(() =>
+    loadSavedValue(STUDENT_CLASS_STORAGE_KEY, 20)
+  );
   const [isUpdatingLock, setIsUpdatingLock] = useState(false);
 
   const [warmupScore, setWarmupScore] = useState<number | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [submissionStatus, setSubmissionStatus] = useState<'submitted' | 'graded' | null>(
     null
   );
   const [teacherScore, setTeacherScore] = useState<number | null>(null);
   const [teacherNote, setTeacherNote] = useState('');
+
+  const presenceCreatedRef = useRef(false);
+  const loggingOutRef = useRef(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -116,7 +198,10 @@ export default function App() {
         setAuthReady(true);
         return;
       }
-      if (user.emailVerified && user.email?.toLowerCase() === TEACHER_EMAIL.toLowerCase()) {
+      if (
+        user.emailVerified &&
+        user.email?.toLowerCase() === TEACHER_EMAIL.toLowerCase()
+      ) {
         setIsTeacher(true);
         setAuthReady(true);
         return;
@@ -166,7 +251,9 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  const isStudentSession = Boolean(authUser && !isTeacher && studentName.trim());
+  const isStudentSession = Boolean(
+    authUser && !isTeacher && studentName.trim() && studentClass.trim()
+  );
 
   // Listen to student's own submission document for teacher grades and feedback
   useEffect(() => {
@@ -206,25 +293,33 @@ export default function App() {
     async (online: boolean, pageOverride?: PageId, meetingOverride?: MeetingNumber) => {
       const user = auth.currentUser;
       const name = studentName.trim().slice(0, 60);
-      if (!user || isTeacher || !name) return;
+      const cls = studentClass.trim().slice(0, 20);
+      if (!user || isTeacher || !name || !cls) return;
       try {
         await setDoc(doc(db, PRESENCE_COLLECTION, user.uid), {
           name,
+          className: cls,
           online,
           currentPage: pageOverride ?? activePage,
           activeMeeting: meetingOverride ?? state.activeMeeting,
           role: 'student',
           lastSeen: serverTimestamp(),
         });
+        if (online) {
+          presenceCreatedRef.current = true;
+        }
       } catch (error) {
         console.error('Presence update failed:', error);
       }
     },
-    [studentName, isTeacher, activePage, state.activeMeeting]
+    [studentName, studentClass, isTeacher, activePage, state.activeMeeting]
   );
 
   useEffect(() => {
-    if (!isStudentSession) return;
+    if (!isStudentSession) {
+      presenceCreatedRef.current = false;
+      return;
+    }
     void writePresence(true);
     const heartbeat = window.setInterval(() => {
       void writePresence(true);
@@ -239,13 +334,45 @@ export default function App() {
     };
   }, [isStudentSession, writePresence]);
 
+  // Force-logout student immediately if teacher deletes their presence doc
+  useEffect(() => {
+    if (!isStudentSession || !authUser) return;
+    const presRef = doc(db, PRESENCE_COLLECTION, authUser.uid);
+    const unsubscribe = onSnapshot(
+      presRef,
+      (snap) => {
+        if (snap.exists()) {
+          presenceCreatedRef.current = true;
+          return;
+        }
+        if (presenceCreatedRef.current && !loggingOutRef.current) {
+          loggingOutRef.current = true;
+          presenceCreatedRef.current = false;
+          void signOut(auth).finally(() => {
+            setStudentName('');
+            setStudentClass('');
+            saveValue(STUDENT_NAME_STORAGE_KEY, '', 60);
+            saveValue(STUDENT_CLASS_STORAGE_KEY, '', 20);
+            setActivePage('home');
+            setToast('Sesi kamu telah dikeluarkan oleh guru.');
+            loggingOutRef.current = false;
+          });
+        }
+      },
+      (error) => {
+        console.error('Presence watch error:', error);
+      }
+    );
+    return unsubscribe;
+  }, [isStudentSession, authUser]);
+
   useEffect(() => {
     saveAppState(state);
   }, [state]);
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2800);
+    const timer = window.setTimeout(() => setToast(null), 3600);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -277,12 +404,16 @@ export default function App() {
     setState((prev) => ({ ...prev, activeMeeting: meeting }));
   };
 
-  const handleStudentLoginSuccess = (name: string) => {
+  const handleStudentLoginSuccess = (name: string, className: string) => {
     const cleanedName = name.trim().slice(0, 60);
+    const cleanedClass = className.trim().slice(0, 20);
+    presenceCreatedRef.current = false;
     setStudentName(cleanedName);
-    saveStudentName(cleanedName);
+    setStudentClass(cleanedClass);
+    saveValue(STUDENT_NAME_STORAGE_KEY, cleanedName, 60);
+    saveValue(STUDENT_CLASS_STORAGE_KEY, cleanedClass, 20);
     setActivePage('home');
-    showToast(`Selamat datang, ${cleanedName}!`);
+    showToast(`Selamat datang, ${cleanedName} (${cleanedClass})!`);
   };
 
   const handleTeacherLoginSuccess = () => {
@@ -291,18 +422,25 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    loggingOutRef.current = true;
     if (isStudentSession) {
       await writePresence(false);
     }
     try {
       await signOut(auth);
       setIsTeacher(false);
+      presenceCreatedRef.current = false;
       setStudentName('');
-      saveStudentName('');
+      setStudentClass('');
+      saveValue(STUDENT_NAME_STORAGE_KEY, '', 60);
+      saveValue(STUDENT_CLASS_STORAGE_KEY, '', 20);
+      setSubmitError('');
       setActivePage('home');
       showToast('Berhasil keluar.');
     } catch (error) {
       console.error('Sign-out failed:', error);
+    } finally {
+      loggingOutRef.current = false;
     }
   };
 
@@ -345,28 +483,37 @@ export default function App() {
   const handleSubmitToTeacher = async () => {
     const user = auth.currentUser;
     const cleanedName = studentName.trim().slice(0, 60);
-    if (!user || isTeacher || !cleanedName) {
+    const cleanedClass = studentClass.trim().slice(0, 20);
+    if (!user || isTeacher || !cleanedName || !cleanedClass) {
       showToast('Silakan masuk sebagai siswa terlebih dahulu.');
       return;
     }
 
+    // Strict check: ALL accessible LKPD questions and ALL 3 reflection items must be filled
+    const check = validateBeforeSubmit(state);
+    if (!check.valid) {
+      setSubmitError(check.message);
+      showToast('Belum bisa dikirim! Ada bagian LKPD atau refleksi yang belum terisi.');
+      return;
+    }
+    setSubmitError('');
+
     const rawMissionAnswers: Record<string, string> = {};
+    const missionDiagrams: Record<string, DiagramState> = {};
+    let diagCount = 0;
+
     for (const progress of Object.values(state.missions)) {
       const qa = progress.questionAnswers || {};
       const diagrams = progress.diagrams || {};
-      const allIds = new Set([...Object.keys(qa), ...Object.keys(diagrams)]);
-      for (const qId of allIds) {
-        const textPart = (qa[qId] || '').trim();
-        const diag = diagrams[qId];
-        const diagPart =
-          diag && isDiagramFilled(diag)
-            ? `[Diagram]\n${formatDiagramExportLines(diag)
-                .map((l) => l.trimStart())
-                .join('\n')}`
-            : '';
-        const combined = [textPart, diagPart].filter(Boolean).join('\n');
-        if (combined) {
-          rawMissionAnswers[qId] = combined;
+      for (const [qId, text] of Object.entries(qa)) {
+        const trimmed = (text || '').trim();
+        if (trimmed) rawMissionAnswers[qId] = trimmed;
+      }
+      for (const [qId, diag] of Object.entries(diagrams)) {
+        if (diagCount >= 20) break;
+        if (diag && isDiagramFilled(diag)) {
+          missionDiagrams[qId] = cloneDiagramForFirestore(diag);
+          diagCount += 1;
         }
       }
     }
@@ -382,15 +529,20 @@ export default function App() {
 
     const studentPayload = {
       studentName: cleanedName,
+      className: cleanedClass,
       groupName: (state.groupName || '').slice(0, 80),
       groupNumber: (state.groupNumber || '').slice(0, 30),
       groupMembers: (state.groupMembers || '').slice(0, 300),
       activeMeeting: state.activeMeeting,
       missionAnswers,
+      missionDiagrams,
       exitTicketP1,
       exitTicketP2,
       reflection,
-      warmupScore: warmupScore !== null ? Math.min(6, Math.max(0, Math.round(warmupScore))) : null,
+      warmupScore:
+        warmupScore !== null
+          ? Math.min(6, Math.max(0, Math.round(warmupScore)))
+          : null,
       warmupTotal: 6,
       status: 'submitted' as const,
       submittedAt: serverTimestamp(),
@@ -412,7 +564,7 @@ export default function App() {
         });
       }
       setSubmissionStatus('submitted');
-      showToast('Jawaban berhasil dikirim ke guru!');
+      showToast('Jawaban dan diagram berhasil dikirim ke guru!');
     } catch (error) {
       showToast('Gagal mengirim jawaban. Periksa koneksi internetmu.');
       handleFirestoreError(
@@ -447,6 +599,7 @@ export default function App() {
   };
 
   const handleUpdateMission = (missionId: string, next: MissionProgress) => {
+    if (submitError) setSubmitError('');
     setState((prev) => ({
       ...prev,
       missions: {
@@ -475,6 +628,7 @@ export default function App() {
   };
 
   const handleUpdateReflection = (next: ReflectionState) => {
+    if (submitError) setSubmitError('');
     setState((prev) => ({ ...prev, reflection: next }));
   };
 
@@ -486,6 +640,7 @@ export default function App() {
     const fresh = clearAppState();
     setState(fresh);
     setWarmupScore(null);
+    setSubmitError('');
     setActivePage('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast('Seluruh catatan lokal telah diatur ulang.');
@@ -504,10 +659,11 @@ export default function App() {
     );
   }
 
-  if (!authUser || (!isTeacher && !studentName.trim())) {
+  if (!authUser || (!isTeacher && (!studentName.trim() || !studentClass.trim()))) {
     return (
       <LoginPage
         initialStudentName={studentName}
+        initialStudentClass={studentClass}
         onStudentLoginSuccess={handleStudentLoginSuccess}
         onTeacherLoginSuccess={handleTeacherLoginSuccess}
       />
@@ -543,7 +699,7 @@ export default function App() {
         activePage={activePage}
         onNavigate={handleNavigate}
         onOpenGuide={() => setGuideOpen(true)}
-        studentName={studentName}
+        studentName={`${studentName} · ${studentClass}`}
         onLogout={handleLogout}
       />
 
@@ -656,6 +812,7 @@ export default function App() {
             onNotify={showToast}
             onSubmitToTeacher={handleSubmitToTeacher}
             isSubmitting={isSubmitting}
+            submitError={submitError}
             submissionStatus={submissionStatus}
             teacherScore={teacherScore}
             teacherNote={teacherNote}
@@ -679,6 +836,7 @@ export default function App() {
             onSaveWarmupScore={(score) => setWarmupScore(score)}
             onSubmitToTeacher={handleSubmitToTeacher}
             isSubmitting={isSubmitting}
+            submitError={submitError}
             submissionStatus={submissionStatus}
             teacherScore={teacherScore}
             teacherNote={teacherNote}
