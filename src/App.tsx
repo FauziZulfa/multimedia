@@ -173,13 +173,6 @@ export default function App() {
                 ? state.learningVideoUrlP1
                 : state.learningVideoUrlP2
             }
-            onUpdateVideoUrl={(url) =>
-              setState((prev) =>
-                prev.activeMeeting === 1
-                  ? { ...prev, learningVideoUrlP1: url }
-                  : { ...prev, learningVideoUrlP2: url }
-              )
-            }
             completedChapters={
               state.activeMeeting === 1
                 ? state.completedChaptersP1
@@ -206,7 +199,6 @@ export default function App() {
               })
             }
             onNavigate={handleNavigate}
-            onNotify={showToast}
           />
         )}
 
@@ -231,7 +223,6 @@ export default function App() {
             }
             onUpdateDataset={handleUpdateDataset}
             onNavigate={handleNavigate}
-            onNotify={showToast}
           />
         )}
 
@@ -288,7 +279,12 @@ export default function App() {
         )}
       </main>
 
-      <Footer onNavigate={handleNavigate} onResetAll={handleResetAll} />
+      <Footer
+        onNavigate={handleNavigate}
+        onResetAll={handleResetAll}
+        meeting2Unlocked={state.meeting2Unlocked}
+        onToggleMeeting2Unlock={handleToggleMeeting2Unlock}
+      />
 
       <FlowGuideDrawer
         open={guideOpen}

@@ -154,6 +154,13 @@ export function HomePage({
         id="petunjuk"
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 scroll-mt-24"
       >
+        <MeetingSwitcher
+          activeMeeting={activeMeeting}
+          meeting2Unlocked={meeting2Unlocked}
+          onSelectMeeting={onSelectMeeting}
+          onToggleUnlock={onToggleMeeting2Unlock}
+        />
+
         <div>
           <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
             Tujuan pembelajaran &amp; kontrol pertemuan
@@ -162,13 +169,6 @@ export function HomePage({
             Selama masih di Pertemuan 1, materi dan LKPD Pertemuan 2 terkunci otomatis. Guru dapat membuka akses Pertemuan 2 saat waktunya tiba.
           </p>
         </div>
-
-        <MeetingSwitcher
-          activeMeeting={activeMeeting}
-          meeting2Unlocked={meeting2Unlocked}
-          onSelectMeeting={onSelectMeeting}
-          onToggleUnlock={onToggleMeeting2Unlock}
-        />
 
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="px-5 py-4 bg-slate-50 border-b border-slate-200">
@@ -181,8 +181,27 @@ export function HomePage({
               Tujuan literasi digital menjadi pendamping tambahan, bukan pengganti tujuan matematika.
             </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[540px]">
+          {/* Mobile card view — zero horizontal scrolling */}
+          <div className="sm:hidden divide-y divide-slate-200">
+            {objectives.map((item) => (
+              <div key={item.no} className="p-4 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-slate-500">
+                    #{item.no}
+                  </span>
+                  <span className="text-[11px] font-semibold text-amber-800">
+                    {item.achievedVia}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-900 leading-relaxed">
+                  {item.objective}
+                </p>
+              </div>
+            ))}
+          </div>
+          {/* Desktop/tablet table view */}
+          <div className="hidden sm:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 text-xs font-semibold text-slate-600 bg-white">
                   <th className="py-3 px-5 w-14">No</th>
@@ -239,8 +258,49 @@ export function HomePage({
         </div>
 
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[600px]">
+          {/* Mobile card view — zero horizontal scrolling */}
+          <div className="sm:hidden divide-y divide-slate-200">
+            {LEARNING_FLOW_STAGES.map((row) => {
+              const isLocked = row.meeting === '2' && !meeting2Unlocked;
+              return (
+                <div key={row.id} className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="font-mono text-[11px] text-slate-500">
+                        {row.order} · Pertemuan {row.meeting}
+                      </span>
+                      <h3 className="font-semibold text-sm text-slate-900 mt-0.5">
+                        {row.stage}
+                      </h3>
+                    </div>
+                    {isLocked ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 shrink-0">
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>Terkunci</span>
+                      </span>
+                    ) : (
+                      row.targetPage && (
+                        <button
+                          type="button"
+                          onClick={() => onNavigate(row.targetPage!, row.targetSection)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:text-amber-800 whitespace-nowrap shrink-0 cursor-pointer"
+                        >
+                          <span>Buka</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      )
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {row.activity}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+          {/* Desktop/tablet table view */}
+          <div className="hidden sm:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                   <th className="py-3.5 px-5 w-16">No</th>
@@ -351,8 +411,7 @@ export function HomePage({
                 onChange={(e) =>
                   onUpdateReflection({ ...reflection, keyInsight: e.target.value })
                 }
-                placeholder="Tuliskan hal baru yang kamu kuasai hari ini..."
-                className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-amber-600 outline-none resize-y"
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-amber-600 outline-none resize-y"
               />
             </label>
 
@@ -366,8 +425,7 @@ export function HomePage({
                 onChange={(e) =>
                   onUpdateReflection({ ...reflection, challenge: e.target.value })
                 }
-                placeholder="Tuliskan bagian yang perlu dijelaskan ulang..."
-                className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-amber-600 outline-none resize-y"
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-amber-600 outline-none resize-y"
               />
             </label>
 
@@ -384,8 +442,7 @@ export function HomePage({
                     questionForTeacher: e.target.value,
                   })
                 }
-                placeholder="Tuliskan pertanyaan yang ingin dibahas bersama guru..."
-                className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-amber-600 outline-none resize-y"
+                className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-amber-600 outline-none resize-y"
               />
             </label>
           </div>

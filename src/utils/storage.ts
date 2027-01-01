@@ -55,16 +55,28 @@ export function loadAppState(): AppPersistedState {
     const activeMeeting: MeetingNumber =
       parsed.activeMeeting === 2 && meeting2Unlocked ? 2 : 1;
 
+    const validDatasetIds = new Set(initial.customDatasets.map((d) => d.id));
+    const savedDatasetsValid =
+      Array.isArray(parsed.customDatasets) &&
+      parsed.customDatasets.length === initial.customDatasets.length &&
+      parsed.customDatasets.every((d) => validDatasetIds.has(d.id));
+
     return {
       ...initial,
       ...parsed,
       meeting2Unlocked,
       activeMeeting,
-      customDatasets:
-        Array.isArray(parsed.customDatasets) &&
-        parsed.customDatasets.length === initial.customDatasets.length
-          ? parsed.customDatasets
-          : initial.customDatasets,
+      customDatasets: savedDatasetsValid
+        ? parsed.customDatasets!
+        : initial.customDatasets,
+      activeDatasetIdP1:
+        savedDatasetsValid && parsed.activeDatasetIdP1 && validDatasetIds.has(parsed.activeDatasetIdP1)
+          ? parsed.activeDatasetIdP1
+          : initial.activeDatasetIdP1,
+      activeDatasetIdP2:
+        savedDatasetsValid && parsed.activeDatasetIdP2 && validDatasetIds.has(parsed.activeDatasetIdP2)
+          ? parsed.activeDatasetIdP2
+          : initial.activeDatasetIdP2,
       missions: mergedMissions,
       exitTickets: {
         p1: { ...initial.exitTickets.p1, ...(parsed.exitTickets?.p1 || {}) },
@@ -304,9 +316,8 @@ export function buildMissionExportText(
     `Pertemuan ${mission.meeting} (${mission.meeting === 1 ? 'Menyajikan Data' : 'Menafsirkan Data'})`,
     '====================================================',
     '',
-    `Nama Kelompok  : ${groupName.trim() || '(Belum diisi)'}`,
-    `Nomor Kelompok : ${groupNumber.trim() || '(Belum diisi)'}`,
-    `Anggota        : ${groupMembers.trim() || '(Belum diisi)'}`,
+    `Kelompok         : ${groupNumber.trim() || '(Belum diisi)'}`,
+    `Anggota Kelompok : ${groupMembers.trim() || '(Belum diisi)'}`,
     `Tanggal Unduh  : ${new Date().toLocaleDateString('id-ID', {
       day: '2-digit',
       month: 'long',
@@ -378,9 +389,8 @@ export function buildMeetingExportText(
     meeting === 1 ? 'Materi: Menyajikan Data' : 'Materi: Menafsirkan Data',
     '####################################################',
     '',
-    `Nama Kelompok  : ${groupName.trim() || '(Belum diisi)'}`,
-    `Nomor Kelompok : ${groupNumber.trim() || '(Belum diisi)'}`,
-    `Anggota        : ${groupMembers.trim() || '(Belum diisi)'}`,
+    `Kelompok         : ${groupNumber.trim() || '(Belum diisi)'}`,
+    `Anggota Kelompok : ${groupMembers.trim() || '(Belum diisi)'}`,
     '',
   ].join('\n');
 

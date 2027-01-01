@@ -95,7 +95,7 @@ export const LEARNING_FLOW_STAGES: LearningFlowStage[] = [
     order: '03',
     stage: 'Data Exploration (P1)',
     meeting: '1',
-    activity: 'Mengeksplorasi data jajanan Bu Rini, sensor suhu IoT, dan pesan chatbot AI dalam tabel serta diagram.',
+    activity: 'Mencoba fitur tabel dan berbagai diagram dengan contoh data singkat sebelum mengerjakan LKPD.',
     targetPage: 'exploration',
   },
   {
@@ -238,140 +238,80 @@ export const INFOGRAPHIC_CARDS_P2: InfographicCard[] = [
 ];
 
 export const DEFAULT_DATASETS: SampleDataset[] = [
-  // Pertemuan 1 (Menyajikan data — tanpa mean/median/modus)
+  // Pertemuan 1 (Contoh latihan fitur — berbeda dari soal LKPD)
   {
-    id: 'p1-jajanan',
+    id: 'p1-eskul',
     meeting: 1,
-    title: 'Rekap Pesanan Jajanan Bu Rini (Misi 1)',
-    subtitle: 'Hasil penjumlahan porsi dari 12 pesanan daring (total 40 porsi).',
-    xLabel: 'Menu Jajanan',
-    yLabel: 'Jumlah Porsi',
-    unit: 'porsi',
-    contextNote: 'Data kategori — cocok dibandingkan menggunakan diagram batang.',
+    title: 'Peserta Ekstrakurikuler',
+    subtitle: 'Contoh singkat data kategori untuk mencoba tabel, diagram batang, dan lingkaran.',
+    xLabel: 'Kegiatan',
+    yLabel: 'Siswa',
+    unit: 'siswa',
+    contextNote: 'Judul, nama sumbu, dan skala terkunci sebagai contoh. Seret batang, titik, atau garis pembagi lingkaran langsung di diagram untuk melihat perubahannya.',
     isNumericCategory: false,
     entries: [
-      { id: 'j1', label: 'Serabi', value: 16 },
-      { id: 'j2', label: 'Klepon', value: 10 },
-      { id: 'j3', label: 'Wedang ronde', value: 8 },
-      { id: 'j4', label: 'Getuk', value: 6 },
+      { id: 'e1', label: 'Futsal', value: 12 },
+      { id: 'e2', label: 'Pramuka', value: 10 },
+      { id: 'e3', label: 'Paduan Suara', value: 6 },
+      { id: 'e4', label: 'KIR', value: 4 },
     ],
   },
   {
-    id: 'p1-suhu',
+    id: 'p1-pengunjung',
     meeting: 1,
-    title: 'Sensor Suhu Lemari Pendingin IoT (Misi 2)',
-    subtitle: 'Catatan suhu (°C) setiap 2 jam dari pukul 06.00 hingga 20.00.',
-    xLabel: 'Pukul',
-    yLabel: 'Suhu (°C)',
-    unit: '°C',
-    contextNote: 'Data berubah menurut waktu — paling cocok disajikan dengan diagram garis.',
-    isNumericCategory: true,
-    entries: [
-      { id: 's1', label: '06.00', value: 4 },
-      { id: 's2', label: '08.00', value: 5 },
-      { id: 's3', label: '10.00', value: 4 },
-      { id: 's4', label: '12.00', value: 6 },
-      { id: 's5', label: '14.00', value: 9 },
-      { id: 's6', label: '16.00', value: 4 },
-      { id: 's7', label: '18.00', value: 5 },
-      { id: 's8', label: '20.00', value: 3 },
-    ],
-  },
-  {
-    id: 'p1-chatbot',
-    meeting: 1,
-    title: 'Jenis Pesan Chatbot Bu Rini (Misi 3)',
-    subtitle: 'Komposisi 100 pesan masuk yang ditangani chatbot dan Bu Rini.',
-    xLabel: 'Jenis Pesan',
-    yLabel: 'Jumlah Pesan',
-    unit: 'pesan',
-    contextNote: 'Bagian dari keseluruhan (100 pesan) — tepat disajikan dengan diagram lingkaran.',
-    isNumericCategory: false,
-    isPieIdeal: true,
-    entries: [
-      { id: 'c1', label: 'Harga & jam buka', value: 60 },
-      { id: 'c2', label: 'Pemesanan', value: 25 },
-      { id: 'c3', label: 'Komplain', value: 15 },
-    ],
-  },
-  // Pertemuan 2 (Menafsirkan data — lengkap dengan mean, median, modus)
-  {
-    id: 'p2-tunggu-sebelum',
-    meeting: 2,
-    title: 'Waktu Tunggu Sebelum Chatbot (Menit)',
-    subtitle: 'Data harian Senin–Jumat sebelum chatbot dipasang di toko Bu Rini.',
+    title: 'Pengunjung Perpustakaan',
+    subtitle: 'Contoh singkat data menurut waktu untuk mencoba diagram garis.',
     xLabel: 'Hari',
-    yLabel: 'Menit',
-    unit: 'menit',
-    contextNote: 'Bandingkan dengan data sesudah chatbot untuk melihat perubahan waktu tunggu.',
+    yLabel: 'Orang',
+    unit: 'orang',
+    contextNote: 'Klik kisi-kisi atau seret titik pada diagram garis untuk mengamati perubahan pola naik dan turun.',
     isNumericCategory: true,
     entries: [
-      { id: 'ts1', label: 'Senin', value: 40 },
-      { id: 'ts2', label: 'Selasa', value: 35 },
-      { id: 'ts3', label: 'Rabu', value: 50 },
-      { id: 'ts4', label: 'Kamis', value: 45 },
-      { id: 'ts5', label: 'Jumat', value: 30 },
+      { id: 'p1', label: 'Sen', value: 18 },
+      { id: 'p2', label: 'Sel', value: 24 },
+      { id: 'p3', label: 'Rab', value: 20 },
+      { id: 'p4', label: 'Kam', value: 28 },
+      { id: 'p5', label: 'Jum', value: 22 },
     ],
   },
+  // Pertemuan 2 (Contoh latihan fitur — berbeda dari soal LKPD)
   {
-    id: 'p2-tunggu-sesudah',
+    id: 'p2-nilai',
     meeting: 2,
-    title: 'Waktu Tunggu Sesudah Chatbot (Menit)',
-    subtitle: 'Data harian Senin–Jumat setelah chatbot dipasang (perhatikan nilai ekstrem 15 menit).',
-    xLabel: 'Hari',
-    yLabel: 'Menit',
-    unit: 'menit',
-    contextNote: 'Amati bagaimana nilai 15 menarik mean ke atas dibandingkan median dan modus.',
-    isNumericCategory: true,
-    entries: [
-      { id: 'ta1', label: 'Senin', value: 5 },
-      { id: 'ta2', label: 'Selasa', value: 10 },
-      { id: 'ta3', label: 'Rabu', value: 5 },
-      { id: 'ta4', label: 'Kamis', value: 15 },
-      { id: 'ta5', label: 'Jumat', value: 5 },
-    ],
-  },
-  {
-    id: 'p2-gawai',
-    meeting: 2,
-    title: 'Kebiasaan Layar 10 Siswa (Kasus A)',
-    subtitle: 'Lama pemakaian gawai per hari (jam) dari 10 siswa.',
+    title: 'Nilai Kuis Singkat (Data Tunggal)',
+    subtitle: 'Contoh 7 nilai untuk mencoba fitur mean, median, dan modus.',
     xLabel: 'Siswa',
-    yLabel: 'Jam/Hari',
-    unit: 'jam',
-    contextNote: 'Coba periksa pengaruh angka 8 terhadap rata-rata (mean) dibandingkan median dan modus.',
+    yLabel: 'Nilai',
+    unit: 'poin',
+    contextNote: 'Seret batang atau titik siswa G langsung pada diagram, lalu buka tab Mean/Median/Modus untuk melihat perubahannya.',
     isNumericCategory: false,
     entries: [
-      { id: 'g1', label: 'S1', value: 2 },
-      { id: 'g2', label: 'S2', value: 3 },
-      { id: 'g3', label: 'S3', value: 3 },
-      { id: 'g4', label: 'S4', value: 4 },
-      { id: 'g5', label: 'S5', value: 5 },
-      { id: 'g6', label: 'S6', value: 6 },
-      { id: 'g7', label: 'S7', value: 3 },
-      { id: 'g8', label: 'S8', value: 8 },
-      { id: 'g9', label: 'S9', value: 3 },
-      { id: 'g10', label: 'S10', value: 3 },
+      { id: 'n1', label: 'A', value: 70 },
+      { id: 'n2', label: 'B', value: 75 },
+      { id: 'n3', label: 'C', value: 75 },
+      { id: 'n4', label: 'D', value: 80 },
+      { id: 'n5', label: 'E', value: 80 },
+      { id: 'n6', label: 'F', value: 85 },
+      { id: 'n7', label: 'G', value: 100 },
     ],
   },
   {
-    id: 'p2-bocor',
+    id: 'p2-buku',
     meeting: 2,
-    title: 'Pesan Mencurigakan Pelanggan (Kasus C)',
-    subtitle: 'Tabel frekuensi 20 pelanggan Bu Rini berdasarkan banyak pesan palsu per minggu.',
-    xLabel: 'Banyak Pesan',
-    yLabel: 'Banyak Pelanggan',
-    unit: 'pelanggan',
-    contextNote: 'Gunakan f × x untuk menghitung rata-rata banyak pesan dari tabel frekuensi ini.',
+    title: 'Buku Dibaca per Bulan (Tabel Frekuensi)',
+    subtitle: 'Contoh ringkas untuk melihat cara kerja kolom f × x pada tabel frekuensi.',
+    xLabel: 'Jumlah Buku',
+    yLabel: 'Banyak Siswa',
+    unit: 'siswa',
+    contextNote: 'Seret tinggi batang atau titik langsung pada diagram, lalu amati perubahan kolom f × x dan Mean/Median/Modus.',
     isNumericCategory: false,
     rawFrequencyMode: true,
     entries: [
-      { id: 'b0', label: '0', value: 4 },
-      { id: 'b1', label: '1', value: 3 },
-      { id: 'b2', label: '2', value: 6 },
-      { id: 'b3', label: '3', value: 4 },
-      { id: 'b4', label: '4', value: 2 },
-      { id: 'b5', label: '5', value: 1 },
+      { id: 'bk0', label: '0', value: 2 },
+      { id: 'bk1', label: '1', value: 5 },
+      { id: 'bk2', label: '2', value: 8 },
+      { id: 'bk3', label: '3', value: 3 },
+      { id: 'bk4', label: '4', value: 2 },
     ],
   },
 ];
@@ -426,27 +366,27 @@ export const MISSIONS: MissionDefinition[] = [
     tasks: [],
     screens: {
       understand: {
-        title: 'Layar 1, Memahami masalah',
+        title: 'Tahap 1, Memahami masalah',
         questions: [
           { id: 'm1-l1-q1', text: 'Data apa saja yang tercatat di tiap pesanan Bu Rini?' },
           { id: 'm1-l1-q2', text: 'Apa yang sebenarnya ingin diketahui Bu Rini dari data ini?' },
         ],
       },
       plan: {
-        title: 'Layar 2, Menyusun rencana',
+        title: 'Tahap 2, Menyusun rencana',
         questions: [
           { id: 'm1-l2-q1', text: 'Bagaimana caramu menghitung jumlah tiap menu dari 12 pesanan ini, supaya tidak ada yang terlewat atau terhitung dua kali?' },
         ],
       },
       execute: {
-        title: 'Layar 3, Melaksanakan rencana',
+        title: 'Tahap 3, Melaksanakan rencana',
         questions: [
           { id: 'm1-l3-q1', text: 'Hitung jumlah porsi tiap menu dari seluruh pesanan, lalu isi tabel frekuensi (boleh memakai turus).' },
           { id: 'm1-l3-q2', text: 'Buat diagram batang dari tabel itu.', diagramType: 'bar', placeholder: 'Catatan tambahan tentang diagram batangmu (opsional)...' },
         ],
       },
       review: {
-        title: 'Layar 4, Memeriksa kembali',
+        title: 'Tahap 4, Memeriksa kembali',
         questions: [
           { id: 'm1-l4-q1', text: 'Jumlahkan semua porsi di tabelmu. Apakah hasilnya cocok dengan total porsi dari seluruh pesanan?' },
           { id: 'm1-l4-q2', text: 'Menu apa yang paling banyak dan paling sedikit dipesan? Apa yang sebaiknya Bu Rini siapkan lebih banyak minggu depan?' },
@@ -461,10 +401,10 @@ export const MISSIONS: MissionDefinition[] = [
       'Diagram batang cocok untuk membandingkan data kategori yang terpisah. Pencatatan otomatis mengurangi risiko salah hitung dan memberi bukti pesanan jelas bagi pembeli.',
     ],
     stepPrompts: {
-      understand: { title: 'Layar 1, Memahami masalah', guide: '', placeholder: '' },
-      plan: { title: 'Layar 2, Menyusun rencana', guide: '', placeholder: '' },
-      execute: { title: 'Layar 3, Melaksanakan rencana', guide: '', placeholder: '' },
-      review: { title: 'Layar 4, Memeriksa kembali', guide: '', placeholder: '' },
+      understand: { title: 'Tahap 1, Memahami masalah', guide: '', placeholder: '' },
+      plan: { title: 'Tahap 2, Menyusun rencana', guide: '', placeholder: '' },
+      execute: { title: 'Tahap 3, Melaksanakan rencana', guide: '', placeholder: '' },
+      review: { title: 'Tahap 4, Memeriksa kembali', guide: '', placeholder: '' },
     },
   },
   {
@@ -490,25 +430,25 @@ export const MISSIONS: MissionDefinition[] = [
     tasks: [],
     screens: {
       understand: {
-        title: 'Layar 1, Memahami masalah',
+        title: 'Tahap 1, Memahami masalah',
         questions: [
           { id: 'm2-l1-q1', text: 'Data apa yang dicatat sensor IoT ini, dan pada jam berapa saja?' },
         ],
       },
       plan: {
-        title: 'Layar 2, Menyusun rencana',
+        title: 'Tahap 2, Menyusun rencana',
         questions: [
           { id: 'm2-l2-q1', text: 'Langkah apa yang kamu lakukan untuk menggambarkan perubahan suhu dari waktu ke waktu?' },
         ],
       },
       execute: {
-        title: 'Layar 3, Melaksanakan rencana',
+        title: 'Tahap 3, Melaksanakan rencana',
         questions: [
           { id: 'm2-l3-q1', text: 'Buat diagram garis dari data suhu lemari pendingin.', diagramType: 'line', placeholder: 'Catatan tambahan tentang diagram garismu (opsional)...' },
         ],
       },
       review: {
-        title: 'Layar 4, Memeriksa kembali',
+        title: 'Tahap 4, Memeriksa kembali',
         questions: [
           { id: 'm2-l4-q1', text: 'Pada pukul berapa suhu tertinggi dan terendah, dan berapa selisihnya?' },
           { id: 'm2-l4-q2', text: 'Di rentang jam berapa suhu naik paling tajam? Apa dugaanmu penyebabnya?' },
@@ -522,10 +462,10 @@ export const MISSIONS: MissionDefinition[] = [
       'Diagram garis cocok karena data berubah berurutan menurut waktu sehingga pola naik-turun terlihat jelas.',
     ],
     stepPrompts: {
-      understand: { title: 'Layar 1, Memahami masalah', guide: '', placeholder: '' },
-      plan: { title: 'Layar 2, Menyusun rencana', guide: '', placeholder: '' },
-      execute: { title: 'Layar 3, Melaksanakan rencana', guide: '', placeholder: '' },
-      review: { title: 'Layar 4, Memeriksa kembali', guide: '', placeholder: '' },
+      understand: { title: 'Tahap 1, Memahami masalah', guide: '', placeholder: '' },
+      plan: { title: 'Tahap 2, Menyusun rencana', guide: '', placeholder: '' },
+      execute: { title: 'Tahap 3, Melaksanakan rencana', guide: '', placeholder: '' },
+      review: { title: 'Tahap 4, Memeriksa kembali', guide: '', placeholder: '' },
     },
   },
   {
@@ -556,25 +496,25 @@ export const MISSIONS: MissionDefinition[] = [
     tasks: [],
     screens: {
       understand: {
-        title: 'Layar 1, Memahami masalah',
+        title: 'Tahap 1, Memahami masalah',
         questions: [
           { id: 'm3-l1-q1', text: 'Dari 100 pesan yang diterima chatbot, jenis pesan apa saja yang tercatat, dan berapa banyak masing-masing?' },
         ],
       },
       plan: {
-        title: 'Layar 2, Menyusun rencana',
+        title: 'Tahap 2, Menyusun rencana',
         questions: [
           { id: 'm3-l2-q1', text: 'Bagaimana caramu menentukan besar sudut tiap juring pada diagram lingkaran dari persentase jenis pesan?' },
         ],
       },
       execute: {
-        title: 'Layar 3, Melaksanakan rencana',
+        title: 'Tahap 3, Melaksanakan rencana',
         questions: [
           { id: 'm3-l3-q1', text: 'Hitung persentase dan sudut tiap jenis pesan chatbot, lalu buat diagram lingkarannya.', diagramType: 'pie', placeholder: 'Tuliskan perhitungan persentase dan besar sudut tiap bagian di sini...' },
         ],
       },
       review: {
-        title: 'Layar 4, Memeriksa kembali',
+        title: 'Tahap 4, Memeriksa kembali',
         questions: [
           { id: 'm3-l4-q1', text: 'Berapa persen pesan yang bisa ditangani chatbot? Jenis pesan apa yang sebaiknya tetap dijawab manusia, dan kenapa?' },
           { id: 'm3-l4-q2', text: 'Pasangkan tiga data dari Misi 1, 2, dan 3 dengan diagram yang paling tepat, beserta alasannya: jumlah pesanan tiap menu, suhu lemari pendingin tiap jam, jenis pesan yang diterima chatbot.' },
@@ -589,10 +529,10 @@ export const MISSIONS: MissionDefinition[] = [
       '10 dari 40 pesanan getuk = (10/40) × 100% = 25%, sudut = (10/40) × 360° = 90°.',
     ],
     stepPrompts: {
-      understand: { title: 'Layar 1, Memahami masalah', guide: '', placeholder: '' },
-      plan: { title: 'Layar 2, Menyusun rencana', guide: '', placeholder: '' },
-      execute: { title: 'Layar 3, Melaksanakan rencana', guide: '', placeholder: '' },
-      review: { title: 'Layar 4, Memeriksa kembali', guide: '', placeholder: '' },
+      understand: { title: 'Tahap 1, Memahami masalah', guide: '', placeholder: '' },
+      plan: { title: 'Tahap 2, Menyusun rencana', guide: '', placeholder: '' },
+      execute: { title: 'Tahap 3, Melaksanakan rencana', guide: '', placeholder: '' },
+      review: { title: 'Tahap 4, Memeriksa kembali', guide: '', placeholder: '' },
     },
   },
 
@@ -623,25 +563,25 @@ export const MISSIONS: MissionDefinition[] = [
     tasks: [],
     screens: {
       understand: {
-        title: 'Layar 1, Memahami masalah',
+        title: 'Tahap 1, Memahami masalah',
         questions: [
           { id: 'm4-l1-q1', text: 'Apa yang ingin dibandingkan Bu Rini dari data waktu tunggu sebelum dan sesudah chatbot dipasang?' },
         ],
       },
       plan: {
-        title: 'Layar 2, Menyusun rencana',
+        title: 'Tahap 2, Menyusun rencana',
         questions: [
           { id: 'm4-l2-q1', text: 'Ukuran pemusatan apa saja yang bisa dihitung dari data tunggal seperti ini, dan bagaimana cara menghitung tiap ukuran itu?' },
         ],
       },
       execute: {
-        title: 'Layar 3, Melaksanakan rencana',
+        title: 'Tahap 3, Melaksanakan rencana',
         questions: [
           { id: 'm4-l3-q1', text: 'Hitung mean, median, dan modus waktu tunggu balasan, sebelum dan sesudah chatbot dipasang.' },
         ],
       },
       review: {
-        title: 'Layar 4, Memeriksa kembali',
+        title: 'Tahap 4, Memeriksa kembali',
         questions: [
           { id: 'm4-l4-q1', text: 'Bandingkan mean sebelum dan sesudah chatbot dipasang. Apa yang bisa kamu simpulkan tentang manfaat chatbot bagi Bu Rini dan pelanggannya?' },
           { id: 'm4-l4-q2', text: 'Pada data waktu tunggu sesudah chatbot, kenapa mean lebih besar dari median? Nilai mana yang menariknya ke atas?' },
@@ -654,10 +594,10 @@ export const MISSIONS: MissionDefinition[] = [
       'Mean turun dari 40 menit menjadi 8 menit, sehingga balasan jauh lebih cepat. Pada data sesudah, mean (8) lebih besar dari median (5) karena nilai 15 menarik rata-rata ke atas.',
     ],
     stepPrompts: {
-      understand: { title: 'Layar 1, Memahami masalah', guide: '', placeholder: '' },
-      plan: { title: 'Layar 2, Menyusun rencana', guide: '', placeholder: '' },
-      execute: { title: 'Layar 3, Melaksanakan rencana', guide: '', placeholder: '' },
-      review: { title: 'Layar 4, Memeriksa kembali', guide: '', placeholder: '' },
+      understand: { title: 'Tahap 1, Memahami masalah', guide: '', placeholder: '' },
+      plan: { title: 'Tahap 2, Menyusun rencana', guide: '', placeholder: '' },
+      execute: { title: 'Tahap 3, Melaksanakan rencana', guide: '', placeholder: '' },
+      review: { title: 'Tahap 4, Memeriksa kembali', guide: '', placeholder: '' },
     },
   },
   {
@@ -683,25 +623,25 @@ export const MISSIONS: MissionDefinition[] = [
     tasks: [],
     screens: {
       understand: {
-        title: 'Layar 1, Memahami masalah',
+        title: 'Tahap 1, Memahami masalah',
         questions: [
           { id: 'm5-l1-q1', text: 'Data ini mau dipakai untuk mengetahui kebiasaan seperti apa dari 10 siswa tersebut?' },
         ],
       },
       plan: {
-        title: 'Layar 2, Menyusun rencana',
+        title: 'Tahap 2, Menyusun rencana',
         questions: [
           { id: 'm5-l2-q1', text: 'Setelah mean, median, dan modus dihitung, bagaimana caramu menentukan ukuran mana yang paling mewakili data ini?' },
         ],
       },
       execute: {
-        title: 'Layar 3, Melaksanakan rencana',
+        title: 'Tahap 3, Melaksanakan rencana',
         questions: [
           { id: 'm5-l3-q1', text: 'Hitung mean, median, dan modus jam pemakaian gawai dari 10 siswa.' },
         ],
       },
       review: {
-        title: 'Layar 4, Memeriksa kembali',
+        title: 'Tahap 4, Memeriksa kembali',
         questions: [
           { id: 'm5-l4-q1', text: 'Ukuran mana yang paling mewakili kebiasaan umum siswa, mean, median, atau modus? Jelaskan alasannya.' },
           { id: 'm5-l4-q2', text: 'Tulis satu dampak positif dan satu dampak negatif dari kebiasaan memakai gawai tersebut, beserta satu saran untuk mengatasinya.' },
@@ -713,10 +653,10 @@ export const MISSIONS: MissionDefinition[] = [
       'Median dan modus (3 jam) paling mewakili karena ada nilai ekstrem 8 jam yang menarik mean ke atas.',
     ],
     stepPrompts: {
-      understand: { title: 'Layar 1, Memahami masalah', guide: '', placeholder: '' },
-      plan: { title: 'Layar 2, Menyusun rencana', guide: '', placeholder: '' },
-      execute: { title: 'Layar 3, Melaksanakan rencana', guide: '', placeholder: '' },
-      review: { title: 'Layar 4, Memeriksa kembali', guide: '', placeholder: '' },
+      understand: { title: 'Tahap 1, Memahami masalah', guide: '', placeholder: '' },
+      plan: { title: 'Tahap 2, Menyusun rencana', guide: '', placeholder: '' },
+      execute: { title: 'Tahap 3, Melaksanakan rencana', guide: '', placeholder: '' },
+      review: { title: 'Tahap 4, Memeriksa kembali', guide: '', placeholder: '' },
     },
   },
   {
@@ -755,25 +695,25 @@ export const MISSIONS: MissionDefinition[] = [
         evidenceNote: 'Sumbu tegak pada iklan palsu dimulai dari 96 (bukan 0). Kamu juga dapat membandingkannya di Data Exploration Pertemuan 2.',
         screens: {
           understand: {
-            title: 'Layar 1, Memahami masalah',
+            title: 'Tahap 1, Memahami masalah',
             questions: [
               { id: 'm6a-l1-q1', text: 'Apa yang membuat diagram pada iklan akun palsu itu terlihat mencurigakan dibanding data aslinya?' },
             ],
           },
           plan: {
-            title: 'Layar 2, Menyusun rencana',
+            title: 'Tahap 2, Menyusun rencana',
             questions: [
               { id: 'm6a-l2-q1', text: 'Perubahan apa yang perlu kamu buat pada diagramnya supaya kenaikan penjualan terlihat sebagaimana adanya?' },
             ],
           },
           execute: {
-            title: 'Layar 3, Melaksanakan rencana',
+            title: 'Tahap 3, Melaksanakan rencana',
             questions: [
               { id: 'm6a-l3-q1', text: 'Gambar ulang diagram batang jumlah pesanan dengan sumbu tegak dimulai dari 0, lalu hitung kenaikan sebenarnya dalam jumlah dan persen.', diagramType: 'bar', placeholder: 'Tuliskan perhitungan kenaikan sebenarnya (jumlah dan persen) di sini...' },
             ],
           },
           review: {
-            title: 'Layar 4, Memeriksa kembali',
+            title: 'Tahap 4, Memeriksa kembali',
             questions: [
               { id: 'm6a-l4-q1', text: 'Dengan sumbu dimulai dari 0, apakah kenaikan penjualan itu masih terlihat drastis?' },
               { id: 'm6a-l4-q2', text: 'Aturan UU ITE apa yang berkaitan dengan iklan yang menyesatkan seperti ini?' },
@@ -802,26 +742,26 @@ export const MISSIONS: MissionDefinition[] = [
         ],
         screens: {
           understand: {
-            title: 'Layar 1, Memahami masalah',
+            title: 'Tahap 1, Memahami masalah',
             questions: [
               { id: 'm6b-l1-q1', text: 'Apa yang terjadi pada data pelanggan Bu Rini, dan bagaimana dampaknya ke pelanggan?' },
             ],
           },
           plan: {
-            title: 'Layar 2, Menyusun rencana',
+            title: 'Tahap 2, Menyusun rencana',
             questions: [
               { id: 'm6b-l2-q1', text: 'Bagaimana caramu menghitung mean, median, dan modus dari data yang sudah berbentuk tabel frekuensi seperti ini, bukan data tunggal?' },
             ],
           },
           execute: {
-            title: 'Layar 3, Melaksanakan rencana',
+            title: 'Tahap 3, Melaksanakan rencana',
             questions: [
               { id: 'm6b-l3-q1', text: 'Hitung mean, median, dan modus banyak pesan mencurigakan yang diterima 20 pelanggan dari tabel frekuensi.' },
               { id: 'm6b-l3-q2', text: 'Hitung berapa persen pelanggan yang menerima 3 pesan mencurigakan atau lebih.' },
             ],
           },
           review: {
-            title: 'Layar 4, Memeriksa kembali',
+            title: 'Tahap 4, Memeriksa kembali',
             questions: [
               { id: 'm6b-l4-q1', text: 'Menyebarkan data pribadi pelanggan tanpa izin seperti ini termasuk pelanggaran apa menurut UU ITE? Apa yang sebaiknya dilakukan Bu Rini, dan apa yang bisa kita lakukan supaya data pribadi kita tidak ikut bocor?' },
               { id: 'm6b-l4-q2', text: 'Diketahui data lain, 3, 4, 4, 5, 24. Hitung mean, median, dan modusnya. Ukuran mana yang paling mewakili data ini, dan kenapa?' },
@@ -837,10 +777,10 @@ export const MISSIONS: MissionDefinition[] = [
       },
     ],
     stepPrompts: {
-      understand: { title: 'Layar 1, Memahami masalah', guide: '', placeholder: '' },
-      plan: { title: 'Layar 2, Menyusun rencana', guide: '', placeholder: '' },
-      execute: { title: 'Layar 3, Melaksanakan rencana', guide: '', placeholder: '' },
-      review: { title: 'Layar 4, Memeriksa kembali', guide: '', placeholder: '' },
+      understand: { title: 'Tahap 1, Memahami masalah', guide: '', placeholder: '' },
+      plan: { title: 'Tahap 2, Menyusun rencana', guide: '', placeholder: '' },
+      execute: { title: 'Tahap 3, Melaksanakan rencana', guide: '', placeholder: '' },
+      review: { title: 'Tahap 4, Memeriksa kembali', guide: '', placeholder: '' },
     },
   },
 ];
@@ -916,8 +856,8 @@ export function createInitialState(): AppPersistedState {
       ...d,
       entries: d.entries.map((e) => ({ ...e })),
     })),
-    activeDatasetIdP1: 'p1-jajanan',
-    activeDatasetIdP2: 'p2-tunggu-sesudah',
+    activeDatasetIdP1: 'p1-eskul',
+    activeDatasetIdP2: 'p2-nilai',
     groupName: '',
     groupMembers: '',
     groupNumber: '',

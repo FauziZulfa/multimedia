@@ -183,7 +183,6 @@ export function QuizRoomPage({
                 type="text"
                 value={draftCode}
                 onChange={(e) => setDraftCode(e.target.value)}
-                placeholder="Contoh: 482 910"
                 className="mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-mono tabular-nums text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
               />
             </label>

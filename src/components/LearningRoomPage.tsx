@@ -3,9 +3,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Circle,
-  Link2,
   Maximize2,
-  PlayCircle,
   Scale,
   X,
 } from 'lucide-react';
@@ -28,13 +26,11 @@ interface LearningRoomPageProps {
   onSelectMeeting: (m: MeetingNumber) => void;
   onToggleMeeting2Unlock: (unlock: boolean) => void;
   videoUrl: string;
-  onUpdateVideoUrl: (url: string) => void;
   completedChapters: string[];
   onToggleChapter: (chapterId: string) => void;
   learningDone: boolean;
   onToggleLearningDone: () => void;
   onNavigate: (page: PageId) => void;
-  onNotify: (msg: string) => void;
 }
 
 export function LearningRoomPage({
@@ -43,18 +39,13 @@ export function LearningRoomPage({
   onSelectMeeting,
   onToggleMeeting2Unlock,
   videoUrl,
-  onUpdateVideoUrl,
   completedChapters,
   onToggleChapter,
   learningDone,
   onToggleLearningDone,
   onNavigate,
-  onNotify,
 }: LearningRoomPageProps) {
   const [deckTab, setDeckTab] = useState<'summary' | 'infographic'>('summary');
-  const [showUrlEditor, setShowUrlEditor] = useState(false);
-  const [draftUrl, setDraftUrl] = useState(videoUrl);
-  const [urlError, setUrlError] = useState('');
   const [activeInfographic, setActiveInfographic] = useState<InfographicCard | null>(null);
 
   const isP1 = activeMeeting === 1;
@@ -67,61 +58,9 @@ export function LearningRoomPage({
       ? getSafeExternalUrl(videoUrl)
       : null;
 
-  const handleSaveVideoUrl = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = draftUrl.trim();
-    if (!cleaned) {
-      onUpdateVideoUrl('');
-      setUrlError('');
-      setShowUrlEditor(false);
-      onNotify('Slot video dikembalikan ke tampilan pratinjau.');
-      return;
-    }
-    const yt = parseYouTubeEmbedUrl(cleaned);
-    const mp4 = /\.(mp4|webm|ogg)(\?.*)?$/i.test(cleaned) && getSafeExternalUrl(cleaned);
-    if (!yt && !mp4) {
-      setUrlError('Masukkan tautan YouTube (youtube.com / youtu.be) atau tautan file .mp4 yang valid.');
-      return;
-    }
-    onUpdateVideoUrl(cleaned);
-    setUrlError('');
-    setShowUrlEditor(false);
-    onNotify(`Tautan video Pertemuan ${activeMeeting} berhasil dipasang.`);
-  };
-
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 space-y-8 animate-panel-in">
-      {/* Page header */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-slate-200 pb-6">
-        <div>
-          <p className="text-xs font-medium text-amber-700">
-            Pertemuan {activeMeeting} · {isP1 ? 'Menyajikan Data' : 'Menafsirkan Data'}
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">
-            Learning Room
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-2 max-w-2xl">
-            {isP1
-              ? 'Pelajari cara menyusun tabel frekuensi dari data mentah serta menyajikan data ke diagram batang, garis, dan lingkaran.'
-              : 'Pelajari cara menentukan mean, median, dan modus (data tunggal & tabel frekuensi), mengenali grafik menyesatkan, serta tiga aturan hukum digital.'}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => {
-            setDraftUrl(videoUrl);
-            setUrlError('');
-            setShowUrlEditor((prev) => !prev);
-          }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors self-start whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
-        >
-          <Link2 className="w-4 h-4 text-amber-700" />
-          <span>{showUrlEditor ? 'Tutup pengaturan video' : `Isi tautan video P${activeMeeting}`}</span>
-        </button>
-      </div>
-
-      {/* Meeting switcher with P2 lock */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 space-y-6 sm:space-y-8 animate-panel-in">
+      {/* Meeting switcher at the very top */}
       <MeetingSwitcher
         activeMeeting={activeMeeting}
         meeting2Unlocked={meeting2Unlocked}
@@ -129,45 +68,20 @@ export function LearningRoomPage({
         onToggleUnlock={onToggleMeeting2Unlock}
       />
 
-      {/* Inline teacher video URL configuration */}
-      {showUrlEditor && (
-        <form
-          onSubmit={handleSaveVideoUrl}
-          className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-3 animate-panel-in"
-        >
-          <div>
-            <label
-              htmlFor="video-url-input"
-              className="text-sm font-semibold text-slate-900"
-            >
-              Sematkan tautan video animasi Pertemuan {activeMeeting}
-            </label>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Tempelkan link YouTube atau file video (.mp4). Kosongkan untuk kembali ke pratinjau default.
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <input
-              id="video-url-input"
-              type="text"
-              value={draftUrl}
-              onChange={(e) => {
-                setDraftUrl(e.target.value);
-                if (urlError) setUrlError('');
-              }}
-              placeholder="https://www.youtube.com/watch?v=... atau https://.../video.mp4"
-              className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-amber-600 outline-none"
-            />
-            <button
-              type="submit"
-              className="px-5 py-2.5 text-sm font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[42px]"
-            >
-              Simpan video
-            </button>
-          </div>
-          {urlError && <p className="text-xs font-medium text-red-700">{urlError}</p>}
-        </form>
-      )}
+      {/* Page header */}
+      <div className="border-b border-slate-200 pb-6">
+        <p className="text-xs font-medium text-amber-700">
+          Pertemuan {activeMeeting} · {isP1 ? 'Menyajikan Data' : 'Menafsirkan Data'}
+        </p>
+        <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mt-1">
+          Learning Room
+        </h1>
+        <p className="text-sm sm:text-base text-slate-600 mt-2 max-w-2xl">
+          {isP1
+            ? 'Pelajari cara menyusun tabel frekuensi dari data mentah serta menyajikan data ke diagram batang, garis, dan lingkaran.'
+            : 'Pelajari cara menentukan mean, median, dan modus (data tunggal & tabel frekuensi), mengenali grafik menyesatkan, serta tiga aturan hukum digital.'}
+        </p>
+      </div>
 
       {/* Two-zone layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -194,43 +108,30 @@ export function LearningRoomPage({
                     fallbackLabel={`Slot Video Pertemuan ${activeMeeting}`}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="text-xs font-medium text-amber-300">
-                          Slot embed video · Pertemuan {activeMeeting}
-                        </p>
-                        <h2 className="font-display text-xl sm:text-2xl font-semibold mt-1">
-                          {isP1
-                            ? 'Video Animasi: Menyajikan Data'
-                            : 'Video Animasi: Menafsirkan Data'}
-                        </h2>
-                        <p className="text-sm text-slate-200 mt-1.5 max-w-lg">
-                          Klik tombol &ldquo;Isi tautan video&rdquo; atau ikon putar untuk memasang link YouTube / MP4 materi Pertemuan {activeMeeting}.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setDraftUrl(videoUrl);
-                          setShowUrlEditor(true);
-                        }}
-                        className="shrink-0 inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-400 text-slate-950 hover:bg-amber-300 transition-colors cursor-pointer"
-                        aria-label="Pasang tautan video"
-                      >
-                        <PlayCircle className="w-6 h-6" />
-                      </button>
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-transparent flex flex-col justify-end p-5 sm:p-8 text-white">
+                    <div>
+                      <p className="text-xs font-medium text-amber-300">
+                        Video pembelajaran · Pertemuan {activeMeeting}
+                      </p>
+                      <h2 className="font-display text-lg sm:text-2xl font-semibold mt-1">
+                        {isP1
+                          ? 'Video Animasi: Menyajikan Data'
+                          : 'Video Animasi: Menafsirkan Data'}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-200 mt-1.5 max-w-lg">
+                        Video materi Pertemuan {activeMeeting} akan ditampilkan di area ini.
+                      </p>
                     </div>
                   </div>
                 </>
               )}
             </div>
 
-            <div className="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-200 text-xs text-slate-500">
+            <div className="px-5 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-200 text-xs text-slate-500">
               <span>
                 {embedUrl || directVideoUrl
-                  ? 'Video aktif dari tautan tersimpan'
-                  : 'Slot siap diisi link video YouTube atau MP4'}
+                  ? `Video materi Pertemuan ${activeMeeting}`
+                  : 'Menunggu video materi'}
               </span>
               <span className="font-mono tabular-nums text-slate-700 font-medium">
                 Topik selesai: {completedChapters.length}/{chapters.length}

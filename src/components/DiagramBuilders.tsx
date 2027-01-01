@@ -287,13 +287,13 @@ export function BarChartBuilder({
     [data.yMin, data.yMax, data.yStep]
   );
 
-  // SVG coordinate system
-  const width = 680;
-  const height = 340;
-  const marginLeft = 78;
-  const marginRight = 24;
-  const marginTop = 28;
-  const marginBottom = 64;
+  // Roomier SVG coordinate system with gentle horizontal scroll on narrow phones
+  const width = 560;
+  const height = 320;
+  const marginLeft = 68;
+  const marginRight = 20;
+  const marginTop = 26;
+  const marginBottom = 60;
   const plotW = width - marginLeft - marginRight;
   const plotH = height - marginTop - marginBottom;
 
@@ -372,7 +372,7 @@ export function BarChartBuilder({
   };
 
   return (
-    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-mono uppercase tracking-wide text-amber-700">
@@ -393,15 +393,14 @@ export function BarChartBuilder({
       </div>
 
       {/* Student-defined title & axes */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
         <label className="block">
           <span className="text-[11px] font-semibold text-slate-700">Judul Diagram</span>
           <input
             type="text"
             value={data.title}
             onChange={(e) => onChange({ ...data, title: e.target.value })}
-            placeholder="Tulis judul diagram..."
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-600 outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-amber-600 outline-none"
           />
         </label>
         <label className="block">
@@ -410,8 +409,7 @@ export function BarChartBuilder({
             type="text"
             value={data.xAxisName}
             onChange={(e) => onChange({ ...data, xAxisName: e.target.value })}
-            placeholder="Tulis nama sumbu X..."
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-600 outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-amber-600 outline-none"
           />
         </label>
         <label className="block">
@@ -420,50 +418,48 @@ export function BarChartBuilder({
             type="text"
             value={data.yAxisName}
             onChange={(e) => onChange({ ...data, yAxisName: e.target.value })}
-            placeholder="Tulis nama sumbu Y..."
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-600 outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-amber-600 outline-none"
           />
         </label>
       </div>
 
       {/* Y-axis scale inputs */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-end gap-3">
-        <span className="text-[11px] font-semibold text-slate-700 w-full sm:w-auto sm:pb-2">
+      <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-end sm:gap-3">
+        <span className="block text-[11px] font-semibold text-slate-700 sm:pb-2">
           Skala sumbu tegak:
         </span>
-        <label className="block w-24">
-          <span className="text-[11px] text-slate-500">Mulai dari</span>
-          <input
-            type="number"
-            value={data.yMin}
-            onChange={(e) => handleScaleChange('yMin', e.target.value)}
-            placeholder="0"
-            className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-          />
-        </label>
-        <label className="block w-24">
-          <span className="text-[11px] text-slate-500">Sampai</span>
-          <input
-            type="number"
-            value={data.yMax}
-            onChange={(e) => handleScaleChange('yMax', e.target.value)}
-            placeholder="mis. 20"
-            className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-          />
-        </label>
-        <label className="block w-28">
-          <span className="text-[11px] text-slate-500">Kelipatan</span>
-          <input
-            type="number"
-            value={data.yStep}
-            min="0.1"
-            step="any"
-            onChange={(e) => handleScaleChange('yStep', e.target.value)}
-            placeholder="mis. 4"
-            className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-          />
-        </label>
-        <div className="sm:ml-auto flex items-center gap-2">
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:items-end sm:gap-2.5">
+          <label className="block sm:w-24">
+            <span className="text-[11px] text-slate-500">Mulai dari</span>
+            <input
+              type="number"
+              value={data.yMin}
+              onChange={(e) => handleScaleChange('yMin', e.target.value)}
+              className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
+            />
+          </label>
+          <label className="block sm:w-24">
+            <span className="text-[11px] text-slate-500">Sampai</span>
+            <input
+              type="number"
+              value={data.yMax}
+              onChange={(e) => handleScaleChange('yMax', e.target.value)}
+              className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
+            />
+          </label>
+          <label className="block sm:w-24">
+            <span className="text-[11px] text-slate-500">Kelipatan</span>
+            <input
+              type="number"
+              value={data.yStep}
+              min="0.1"
+              step="any"
+              onChange={(e) => handleScaleChange('yStep', e.target.value)}
+              className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
+            />
+          </label>
+        </div>
+        <div className="sm:ml-auto flex items-center justify-end gap-2">
           <button
             type="button"
             disabled={data.bars.length >= 8}
@@ -477,7 +473,7 @@ export function BarChartBuilder({
       </div>
 
       {/* Interactive SVG Canvas */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-2 sm:p-4">
         {data.title.trim() ? (
           <p className="text-center font-display text-sm sm:text-base font-semibold text-slate-900 mb-2">
             {data.title}
@@ -488,11 +484,11 @@ export function BarChartBuilder({
           </p>
         )}
 
-        <div className="relative overflow-x-auto">
+        <div className="relative w-full overflow-x-auto">
           <svg
             ref={svgRef}
             viewBox={`0 0 ${width} ${height}`}
-            className="w-full min-w-[460px] h-auto select-none"
+            className="w-full min-w-[420px] sm:min-w-0 h-auto select-none"
             role="img"
             aria-label="Kanvas interaktif diagram batang"
           >
@@ -683,9 +679,9 @@ export function BarChartBuilder({
             {!scale.valid && (
               <g className="pointer-events-none">
                 <rect
-                  x={marginLeft + plotW / 2 - 170}
+                  x={marginLeft + plotW / 2 - 140}
                   y={marginTop + plotH / 2 - 22}
-                  width={340}
+                  width={280}
                   height={44}
                   rx={8}
                   fill="#fffbeb"
@@ -697,20 +693,23 @@ export function BarChartBuilder({
                   textAnchor="middle"
                   className="fill-amber-900 text-[12px] font-medium"
                 >
-                  Isi angka &quot;Mulai dari&quot; dan &quot;Sampai&quot; pada skala sumbu tegak
+                  Isi angka &quot;Mulai dari&quot; dan &quot;Sampai&quot; dahulu
                 </text>
               </g>
             )}
           </svg>
         </div>
+        <p className="sm:hidden text-[11px] text-slate-400 text-center mt-1.5">
+          Geser diagram ke kanan/kiri bila diperlukan.
+        </p>
       </div>
 
       {/* Category names & sliders for fine control (especially friendly on HP) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         {data.bars.map((bar, idx) => (
           <div
             key={bar.id}
-            className="bg-white border border-slate-200 rounded-lg p-3 space-y-2"
+            className="bg-white border border-slate-200 rounded-lg p-2.5 sm:p-3 space-y-2"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-mono text-slate-500">Batang {idx + 1}</span>
@@ -736,8 +735,8 @@ export function BarChartBuilder({
                   ),
                 })
               }
-              placeholder={`Nama kategori ${idx + 1}`}
-              className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-amber-600 outline-none"
+              aria-label={`Nama kategori batang ${idx + 1}`}
+              className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
             />
             <div className="flex items-center gap-2">
               <input
@@ -786,12 +785,12 @@ export function LineChartBuilder({
     [data.yMin, data.yMax, data.yStep]
   );
 
-  const width = 680;
-  const height = 350;
-  const marginLeft = 78;
-  const marginRight = 28;
-  const marginTop = 28;
-  const marginBottom = 66;
+  const width = 560;
+  const height = 330;
+  const marginLeft = 68;
+  const marginRight = 22;
+  const marginTop = 26;
+  const marginBottom = 62;
   const plotW = width - marginLeft - marginRight;
   const plotH = height - marginTop - marginBottom;
 
@@ -897,7 +896,7 @@ export function LineChartBuilder({
     .join(' ');
 
   return (
-    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-mono uppercase tracking-wide text-amber-700">
@@ -931,15 +930,14 @@ export function LineChartBuilder({
       </div>
 
       {/* Title & Axis Names */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
         <label className="block">
           <span className="text-[11px] font-semibold text-slate-700">Judul Diagram</span>
           <input
             type="text"
             value={data.title}
             onChange={(e) => onChange({ ...data, title: e.target.value })}
-            placeholder="Tulis judul diagram..."
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-600 outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-amber-600 outline-none"
           />
         </label>
         <label className="block">
@@ -948,8 +946,7 @@ export function LineChartBuilder({
             type="text"
             value={data.xAxisName}
             onChange={(e) => onChange({ ...data, xAxisName: e.target.value })}
-            placeholder="Tulis nama sumbu X..."
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-600 outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-amber-600 outline-none"
           />
         </label>
         <label className="block">
@@ -958,51 +955,49 @@ export function LineChartBuilder({
             type="text"
             value={data.yAxisName}
             onChange={(e) => onChange({ ...data, yAxisName: e.target.value })}
-            placeholder="Tulis nama sumbu Y..."
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-600 outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-amber-600 outline-none"
           />
         </label>
       </div>
 
       {/* Y Scale & Column Controls */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3 flex flex-wrap items-end gap-3">
-        <span className="text-[11px] font-semibold text-slate-700 w-full sm:w-auto sm:pb-2">
+      <div className="bg-white border border-slate-200 rounded-lg p-3 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-end sm:gap-3">
+        <span className="block text-[11px] font-semibold text-slate-700 sm:pb-2">
           Skala sumbu tegak:
         </span>
-        <label className="block w-24">
-          <span className="text-[11px] text-slate-500">Mulai dari</span>
-          <input
-            type="number"
-            value={data.yMin}
-            onChange={(e) => onChange({ ...data, yMin: e.target.value })}
-            placeholder="0"
-            className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-          />
-        </label>
-        <label className="block w-24">
-          <span className="text-[11px] text-slate-500">Sampai</span>
-          <input
-            type="number"
-            value={data.yMax}
-            onChange={(e) => onChange({ ...data, yMax: e.target.value })}
-            placeholder="mis. 10"
-            className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-          />
-        </label>
-        <label className="block w-24">
-          <span className="text-[11px] text-slate-500">Kelipatan</span>
-          <input
-            type="number"
-            value={data.yStep}
-            min="0.1"
-            step="any"
-            onChange={(e) => onChange({ ...data, yStep: e.target.value })}
-            placeholder="mis. 1"
-            className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
-          />
-        </label>
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:items-end sm:gap-2.5">
+          <label className="block sm:w-24">
+            <span className="text-[11px] text-slate-500">Mulai dari</span>
+            <input
+              type="number"
+              value={data.yMin}
+              onChange={(e) => onChange({ ...data, yMin: e.target.value })}
+              className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
+            />
+          </label>
+          <label className="block sm:w-24">
+            <span className="text-[11px] text-slate-500">Sampai</span>
+            <input
+              type="number"
+              value={data.yMax}
+              onChange={(e) => onChange({ ...data, yMax: e.target.value })}
+              className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
+            />
+          </label>
+          <label className="block sm:w-24">
+            <span className="text-[11px] text-slate-500">Kelipatan</span>
+            <input
+              type="number"
+              value={data.yStep}
+              min="0.1"
+              step="any"
+              onChange={(e) => onChange({ ...data, yStep: e.target.value })}
+              className="mt-0.5 w-full rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
+            />
+          </label>
+        </div>
 
-        <div className="sm:ml-auto flex items-center gap-2">
+        <div className="sm:ml-auto flex items-center justify-end gap-2">
           <span className="text-[11px] font-mono text-slate-500">Kolom: {colCount}</span>
           <button
             type="button"
@@ -1026,7 +1021,7 @@ export function LineChartBuilder({
       </div>
 
       {/* Interactive SVG Grid */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3 sm:p-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-2 sm:p-4">
         {data.title.trim() ? (
           <p className="text-center font-display text-sm sm:text-base font-semibold text-slate-900 mb-2">
             {data.title}
@@ -1037,12 +1032,12 @@ export function LineChartBuilder({
           </p>
         )}
 
-        <div className="overflow-x-auto">
+        <div className="w-full overflow-x-auto">
           <svg
             ref={svgRef}
             viewBox={`0 0 ${width} ${height}`}
             onClick={handleGridClick}
-            className={`w-full min-w-[460px] h-auto select-none ${
+            className={`w-full min-w-[430px] sm:min-w-0 h-auto select-none ${
               scale.valid ? 'cursor-crosshair' : ''
             }`}
             role="img"
@@ -1200,9 +1195,9 @@ export function LineChartBuilder({
             {!scale.valid && (
               <g className="pointer-events-none">
                 <rect
-                  x={marginLeft + plotW / 2 - 170}
+                  x={marginLeft + plotW / 2 - 140}
                   y={marginTop + plotH / 2 - 22}
-                  width={340}
+                  width={280}
                   height={44}
                   rx={8}
                   fill="#fffbeb"
@@ -1214,12 +1209,15 @@ export function LineChartBuilder({
                   textAnchor="middle"
                   className="fill-amber-900 text-[12px] font-medium"
                 >
-                  Isi angka &quot;Mulai dari&quot; dan &quot;Sampai&quot; untuk mulai klik titik
+                  Isi angka &quot;Mulai dari&quot; dan &quot;Sampai&quot; dahulu
                 </text>
               </g>
             )}
           </svg>
         </div>
+        <p className="sm:hidden text-[11px] text-slate-400 text-center mt-1.5">
+          Geser diagram ke kanan/kiri bila diperlukan.
+        </p>
       </div>
 
       {/* Column X-axis labels & plotted values */}
@@ -1259,8 +1257,8 @@ export function LineChartBuilder({
                   ),
                 })
               }
-              placeholder={`Label ${idx + 1}`}
-              className="w-full rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-amber-600 outline-none"
+              aria-label={`Label kolom ${idx + 1}`}
+              className="w-full rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
             />
             <p className="text-[11px] font-mono text-slate-600 tabular-nums">
               Titik: {p.value === null ? '—' : formatTick(p.value)}
@@ -1358,7 +1356,7 @@ export function PieChartBuilder({
   };
 
   return (
-    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+    <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-mono uppercase tracking-wide text-amber-700">
@@ -1386,8 +1384,7 @@ export function PieChartBuilder({
             type="text"
             value={data.title}
             onChange={(e) => onChange({ ...data, title: e.target.value })}
-            placeholder="Tulis judul diagram..."
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-600 outline-none"
+            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus:border-amber-600 outline-none"
           />
         </label>
         <div className="flex items-center gap-2 shrink-0">
@@ -1427,7 +1424,7 @@ export function PieChartBuilder({
           <svg
             ref={svgRef}
             viewBox={`0 0 ${size} ${size}`}
-            className="w-full max-w-[320px] h-auto select-none"
+            className="w-full max-w-[300px] sm:max-w-[320px] h-auto select-none"
             role="img"
             aria-label="Kanvas interaktif diagram lingkaran"
           >
@@ -1607,8 +1604,8 @@ export function PieChartBuilder({
                       nextLabels[idx] = e.target.value;
                       onChange({ ...data, labels: nextLabels });
                     }}
-                    placeholder={`Tulis nama bagian ${idx + 1}...`}
-                    className="flex-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-amber-600 outline-none"
+                    aria-label={`Nama bagian ${idx + 1}`}
+                    className="flex-1 min-w-0 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 focus:bg-white focus:border-amber-600 outline-none"
                   />
                   {canNudgeRight && (
                     <div className="flex items-center gap-1 shrink-0">

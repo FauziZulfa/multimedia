@@ -1,14 +1,40 @@
-import { useState } from 'react';
-import { Download } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Download, Lock, LockOpen, ShieldCheck, X } from 'lucide-react';
 import { PageId } from '../types';
 
 interface FooterProps {
   onNavigate: (page: PageId, sectionId?: string) => void;
   onResetAll: () => void;
+  meeting2Unlocked?: boolean;
+  onToggleMeeting2Unlock?: (unlock: boolean) => void;
 }
 
-export function Footer({ onNavigate, onResetAll }: FooterProps) {
+export function Footer({
+  onNavigate,
+  onResetAll,
+  meeting2Unlocked = false,
+  onToggleMeeting2Unlock,
+}: FooterProps) {
   const [confirmReset, setConfirmReset] = useState(false);
+  const [teacherModalOpen, setTeacherModalOpen] = useState(false);
+  const tapCountRef = useRef(0);
+  const tapTimerRef = useRef<number | null>(null);
+
+  const handleSecretTap = () => {
+    if (!onToggleMeeting2Unlock) return;
+    tapCountRef.current += 1;
+    if (tapTimerRef.current !== null) {
+      window.clearTimeout(tapTimerRef.current);
+    }
+    if (tapCountRef.current >= 3) {
+      tapCountRef.current = 0;
+      setTeacherModalOpen(true);
+      return;
+    }
+    tapTimerRef.current = window.setTimeout(() => {
+      tapCountRef.current = 0;
+    }, 1200);
+  };
 
   return (
     <footer className="no-print bg-slate-900 text-slate-300 border-t border-slate-800 mt-16">
@@ -108,7 +134,94 @@ export function Footer({ onNavigate, onResetAll }: FooterProps) {
             </div>
           )}
         </div>
+
+        {/* Subtle footer mark — triple tap opens P2 access toggle for teacher */}
+        <div className="mt-5 text-center sm:text-left">
+          <button
+            type="button"
+            onClick={handleSecretTap}
+            className="text-[11px] text-slate-600 select-none bg-transparent border-0 p-0 cursor-default"
+            aria-label="SINAU PRABHA"
+          >
+            © SINAU PRABHA
+          </button>
+        </div>
       </div>
+
+      {teacherModalOpen && onToggleMeeting2Unlock && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Kontrol akses Pertemuan 2"
+        >
+          <div
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px]"
+            onClick={() => setTeacherModalOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="relative bg-white border border-slate-200 rounded-2xl max-w-md w-full overflow-hidden animate-panel-in text-slate-900">
+            <div className="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-4">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                <h2 className="font-display text-base font-semibold">
+                  {meeting2Unlocked
+                    ? 'Kunci kembali Pertemuan 2?'
+                    : 'Buka akses Pertemuan 2?'}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTeacherModalOpen(false)}
+                className="w-8 h-8 rounded-lg border border-slate-700 flex items-center justify-center text-slate-300 hover:bg-slate-800 cursor-pointer"
+                aria-label="Tutup"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-sm text-slate-600 leading-relaxed">
+                {meeting2Unlocked
+                  ? 'Akses Pertemuan 2 akan ditutup kembali sehingga siswa fokus mengerjakan Pertemuan 1.'
+                  : 'Aktifkan akses Pertemuan 2 ketika kelas sudah siap melanjutkan ke materi Menafsirkan Data.'}
+              </p>
+              <div className="flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setTeacherModalOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer min-h-[38px]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleMeeting2Unlock(!meeting2Unlocked);
+                    setTeacherModalOpen(false);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg cursor-pointer min-h-[38px] ${
+                    meeting2Unlocked
+                      ? 'bg-slate-900 text-white hover:bg-slate-800'
+                      : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                  }`}
+                >
+                  {meeting2Unlocked ? (
+                    <>
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>Ya, kunci P2</span>
+                    </>
+                  ) : (
+                    <>
+                      <LockOpen className="w-3.5 h-3.5" />
+                      <span>Ya, buka P2</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </footer>
   );
 }
