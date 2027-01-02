@@ -136,6 +136,7 @@ export interface MissionScreenQuestion {
   text: string;
   placeholder?: string;
   diagramType?: DiagramBuilderType;
+  hideTextInput?: boolean;
 }
 
 export interface MissionPart {

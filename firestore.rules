@@ -116,6 +116,7 @@ service cloud.firestore {
           'warmupTotal',
           'teacherScore',
           'teacherNote',
+          'questionScores',
           'status',
           'submittedAt',
           'gradedAt',
@@ -146,9 +147,10 @@ service cloud.firestore {
         && isValidReflection(data.reflection)
         && (data.warmupScore == null || (data.warmupScore is int && data.warmupScore >= 0 && data.warmupScore <= 6))
         && data.warmupTotal == 6
-        && (data.teacherScore == null || ((data.teacherScore is int || data.teacherScore is float) && data.teacherScore >= 0 && data.teacherScore <= 100))
+        && (data.teacherScore == null || ((data.teacherScore is int || data.teacherScore is float) && data.teacherScore >= 0 && data.teacherScore <= 1000))
         && data.teacherNote is string
         && data.teacherNote.size() <= 1000
+        && (!('questionScores' in data) || (data.questionScores is map && data.questionScores.size() <= 120))
         && data.status in ['submitted', 'graded']
         && data.submittedAt is timestamp
         && (data.gradedAt == null || data.gradedAt is timestamp)
@@ -215,6 +217,7 @@ service cloud.firestore {
         && incoming().status == 'submitted'
         && incoming().teacherScore == null
         && incoming().teacherNote == ''
+        && !('questionScores' in incoming())
         && incoming().gradedAt == null
         && incoming().submittedAt == request.time;
 
@@ -254,6 +257,7 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'teacherScore',
               'teacherNote',
+              'questionScores',
               'status',
               'gradedAt',
               'updatedAt'

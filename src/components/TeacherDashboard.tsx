@@ -78,6 +78,7 @@ interface SubmissionRecord {
   warmupTotal: number;
   teacherScore: number | null;
   teacherNote: string;
+  questionScores: Record<string, number>;
   status: 'submitted' | 'graded';
   submittedAtMs: number;
   gradedAtMs: number | null;
@@ -161,7 +162,11 @@ export function TeacherDashboard({
   const [confirmDeleteSubId, setConfirmDeleteSubId] = useState<string | null>(null);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [gradingMode, setGradingMode] = useState<'overall' | 'per_question'>('overall');
   const [scoreDraft, setScoreDraft] = useState('');
+  const [questionScoreDrafts, setQuestionScoreDrafts] = useState<Record<string, string>>(
+    {}
+  );
   const [noteDraft, setNoteDraft] = useState('');
   const [savingGrade, setSavingGrade] = useState(false);
 
@@ -239,6 +244,17 @@ export function TeacherDashboard({
             if (isValidDiagramObject(v)) missionDiagrams[k] = v;
           }
 
+          const rawQS =
+            typeof data.questionScores === 'object' && data.questionScores !== null
+              ? (data.questionScores as Record<string, unknown>)
+              : {};
+          const questionScores: Record<string, number> = {};
+          for (const [k, v] of Object.entries(rawQS)) {
+            if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+              questionScores[k] = v;
+            }
+          }
+
           return {
             id: snap.id,
             studentName:
@@ -284,6 +300,7 @@ export function TeacherDashboard({
               typeof data.teacherScore === 'number' ? data.teacherScore : null,
             teacherNote:
               typeof data.teacherNote === 'string' ? data.teacherNote : '',
+            questionScores,
             status: data.status === 'graded' ? 'graded' : 'submitted',
             submittedAtMs: toMillis(data.submittedAt),
             gradedAtMs: data.gradedAt ? toMillis(data.gradedAt) : null,
@@ -367,6 +384,14 @@ export function TeacherDashboard({
   const handleOpenSubmission = (sub: SubmissionRecord) => {
     setSelectedId(sub.id);
     setScoreDraft(sub.teacherScore !== null ? String(sub.teacherScore) : '');
+    const qsDraft: Record<string, string> = {};
+    for (const [k, v] of Object.entries(sub.questionScores || {})) {
+      qsDraft[k] = String(v);
+    }
+    setQuestionScoreDrafts(qsDraft);
+    setGradingMode(
+      Object.keys(sub.questionScores || {}).length > 0 ? 'per_question' : 'overall'
+    );
     setNoteDraft(sub.teacherNote);
   };
 
@@ -398,43 +423,6 @@ export function TeacherDashboard({
         OperationType.DELETE,
         `${SUBMISSIONS_COLLECTION}/${sub.id}`
       );
-    }
-  };
-
-  const handleSaveGrade = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedSubmission) return;
-
-    const trimmedScore = scoreDraft.trim();
-    let parsedScore: number | null = null;
-    if (trimmedScore !== '') {
-      const num = Number(trimmedScore);
-      if (!Number.isFinite(num) || num < 0 || num > 100) {
-        onNotify('Nilai harus berupa angka antara 0 sampai 100.');
-        return;
-      }
-      parsedScore = Math.round(num * 100) / 100;
-    }
-
-    setSavingGrade(true);
-    try {
-      await updateDoc(doc(db, SUBMISSIONS_COLLECTION, selectedSubmission.id), {
-        teacherScore: parsedScore,
-        teacherNote: noteDraft.trim().slice(0, 1000),
-        status: 'graded',
-        gradedAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      onNotify(`Nilai untuk ${selectedSubmission.studentName} berhasil disimpan.`);
-    } catch (error) {
-      onNotify('Gagal menyimpan nilai. Periksa koneksi dan izin guru.');
-      handleFirestoreError(
-        error,
-        OperationType.UPDATE,
-        `${SUBMISSIONS_COLLECTION}/${selectedSubmission.id}`
-      );
-    } finally {
-      setSavingGrade(false);
     }
   };
 
@@ -508,6 +496,101 @@ export function TeacherDashboard({
     }
     return blocks;
   }, [selectedSubmission]);
+
+  const orderedQuestionIds = useMemo(
+    () => orderedMissionBlocks.flatMap((b) => b.items.map((item) => item.qId)),
+    [orderedMissionBlocks]
+  );
+
+  const perQuestionStats = useMemo(() => {
+    let sum = 0;
+    let scoredCount = 0;
+    const keysToCheck =
+      orderedQuestionIds.length > 0
+        ? orderedQuestionIds
+        : Object.keys(questionScoreDrafts);
+    for (const qId of keysToCheck) {
+      const raw = (questionScoreDrafts[qId] ?? '').trim();
+      if (raw === '') continue;
+      const num = Number(raw);
+      if (Number.isFinite(num) && num >= 0) {
+        sum += num;
+        scoredCount += 1;
+      }
+    }
+    return {
+      sum: Math.round(sum * 100) / 100,
+      scoredCount,
+      totalCount: orderedQuestionIds.length,
+    };
+  }, [orderedQuestionIds, questionScoreDrafts]);
+
+  const saveGradeData = async () => {
+    if (!selectedSubmission) return;
+
+    const cleanQuestionScores: Record<string, number> = {};
+    let entryCount = 0;
+    for (const [qId, rawVal] of Object.entries(questionScoreDrafts)) {
+      if (entryCount >= 120) break;
+      const trimmed = rawVal.trim();
+      if (trimmed === '') continue;
+      const num = Number(trimmed);
+      if (!Number.isFinite(num) || num < 0 || num > 1000) {
+        onNotify('Skor per soal harus berupa angka 0 sampai 1000.');
+        return;
+      }
+      cleanQuestionScores[qId] = Math.round(num * 100) / 100;
+      entryCount += 1;
+    }
+
+    let parsedScore: number | null = null;
+    if (gradingMode === 'per_question') {
+      if (perQuestionStats.scoredCount > 0) {
+        if (perQuestionStats.sum > 1000) {
+          onNotify('Total penjumlahan nilai maksimal 1000.');
+          return;
+        }
+        parsedScore = perQuestionStats.sum;
+      }
+    } else {
+      const trimmedScore = scoreDraft.trim();
+      if (trimmedScore !== '') {
+        const num = Number(trimmedScore);
+        if (!Number.isFinite(num) || num < 0 || num > 1000) {
+          onNotify('Nilai harus berupa angka antara 0 sampai 1000.');
+          return;
+        }
+        parsedScore = Math.round(num * 100) / 100;
+      }
+    }
+
+    setSavingGrade(true);
+    try {
+      await updateDoc(doc(db, SUBMISSIONS_COLLECTION, selectedSubmission.id), {
+        teacherScore: parsedScore,
+        teacherNote: noteDraft.trim().slice(0, 1000),
+        questionScores: cleanQuestionScores,
+        status: 'graded',
+        gradedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+      onNotify(`Nilai untuk ${selectedSubmission.studentName} berhasil disimpan.`);
+    } catch (error) {
+      onNotify('Gagal menyimpan nilai. Periksa koneksi dan izin guru.');
+      handleFirestoreError(
+        error,
+        OperationType.UPDATE,
+        `${SUBMISSIONS_COLLECTION}/${selectedSubmission.id}`
+      );
+    } finally {
+      setSavingGrade(false);
+    }
+  };
+
+  const handleSaveGrade = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await saveGradeData();
+  };
 
   return (
     <div className="min-h-screen bg-[#EAF3FC] text-[#132338] flex flex-col">
@@ -1128,22 +1211,74 @@ export function TeacherDashboard({
                   </span>
                 </div>
 
+                {/* Pilihan Cara Menilai */}
+                <div
+                  role="tablist"
+                  aria-label="Cara penilaian guru"
+                  className="grid grid-cols-2 gap-1.5 bg-[#EAF3FC] p-1 rounded-lg border border-[#C2D6EA]"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={gradingMode === 'overall'}
+                    onClick={() => setGradingMode('overall')}
+                    className={`px-3 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer min-h-[36px] ${
+                      gradingMode === 'overall'
+                        ? 'bg-[#1B5E9A] text-white'
+                        : 'text-[#455870] hover:bg-white'
+                    }`}
+                  >
+                    Nilai Keseluruhan
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={gradingMode === 'per_question'}
+                    onClick={() => setGradingMode('per_question')}
+                    className={`px-3 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer min-h-[36px] ${
+                      gradingMode === 'per_question'
+                        ? 'bg-[#1B5E9A] text-white'
+                        : 'text-[#455870] hover:bg-white'
+                    }`}
+                  >
+                    Nilai per Soal
+                  </button>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <label className="block space-y-1">
-                    <span className="text-xs font-semibold text-[#455870]">
-                      Nilai (0–100)
-                    </span>
-                    <input
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="any"
-                      value={scoreDraft}
-                      onChange={(e) => setScoreDraft(e.target.value)}
-                      placeholder="Misal: 90"
-                      className="w-full rounded-lg border border-[#C2D6EA] bg-[#DCEAF8] px-3 py-2 text-sm font-mono text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none"
-                    />
-                  </label>
+                  {gradingMode === 'overall' ? (
+                    <label className="block space-y-1">
+                      <span className="text-xs font-semibold text-[#455870]">
+                        Nilai
+                      </span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={1000}
+                        step="any"
+                        value={scoreDraft}
+                        onChange={(e) => setScoreDraft(e.target.value)}
+                        className="w-full rounded-lg border border-[#C2D6EA] bg-[#DCEAF8] px-3 py-2 text-sm font-mono text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none"
+                      />
+                    </label>
+                  ) : (
+                    <div className="space-y-1">
+                      <span className="block text-xs font-semibold text-[#455870]">
+                        Total Otomatis
+                      </span>
+                      <div className="w-full rounded-lg border border-[#1B5E9A]/40 bg-[#EAF3FC] px-3 py-2 flex items-center justify-between gap-2 min-h-[38px]">
+                        <span className="text-sm font-mono font-bold text-[#1B5E9A]">
+                          {perQuestionStats.scoredCount > 0
+                            ? perQuestionStats.sum
+                            : '-'}
+                        </span>
+                        <span className="text-[11px] text-[#586D85] font-mono">
+                          {perQuestionStats.scoredCount}/{perQuestionStats.totalCount} soal
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
                   <label className="block sm:col-span-2 space-y-1">
                     <span className="text-xs font-semibold text-[#455870]">
                       Catatan / Umpan Balik Guru
@@ -1153,11 +1288,16 @@ export function TeacherDashboard({
                       maxLength={1000}
                       value={noteDraft}
                       onChange={(e) => setNoteDraft(e.target.value)}
-                      placeholder="Misal: Perhitungan sudut sudah tepat, pertahankan!"
                       className="w-full rounded-lg border border-[#C2D6EA] bg-[#DCEAF8] px-3 py-2 text-sm text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none"
                     />
                   </label>
                 </div>
+
+                {gradingMode === 'per_question' && (
+                  <p className="text-[11px] text-[#455870] bg-[#EAF3FC]/70 border border-[#C2D6EA] rounded-lg px-3 py-2">
+                    Isi kolom skor di setiap soal di bawah. Total nilai akan terjumlahkan otomatis.
+                  </p>
+                )}
 
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <span className="text-[11px] text-[#586D85]">
@@ -1179,9 +1319,16 @@ export function TeacherDashboard({
 
               {/* Jawaban Misi Berurutan dari Misi 1 + Gambar Diagram Asli */}
               <div className="bg-white border border-[#C2D6EA] rounded-xl p-4 space-y-4">
-                <h3 className="font-display text-sm font-bold text-[#132338]">
-                  Jawaban Misi Detective (Urut dari Misi 1)
-                </h3>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-sm font-bold text-[#132338]">
+                    Jawaban Misi Detective (Urut dari Misi 1)
+                  </h3>
+                  {gradingMode === 'per_question' && (
+                    <span className="text-xs font-mono font-bold text-[#1B5E9A] bg-[#EAF3FC] border border-[#C2D6EA] px-2.5 py-1 rounded-md">
+                      Total: {perQuestionStats.scoredCount > 0 ? perQuestionStats.sum : 0}
+                    </span>
+                  )}
+                </div>
                 {orderedMissionBlocks.length === 0 ? (
                   <p className="text-xs text-[#586D85]">
                     Belum ada jawaban misi yang dikirimkan.
@@ -1197,30 +1344,89 @@ export function TeacherDashboard({
                           {block.header}
                         </h4>
                         <div className="space-y-3">
-                          {block.items.map((item) => (
-                            <div
-                              key={item.qId}
-                              className="bg-white border border-[#C2D6EA] rounded-lg p-3 space-y-2"
-                            >
-                              <p className="text-[11px] font-mono font-semibold text-[#586D85]">
-                                {item.stepLabel}
-                              </p>
-                              <p className="text-xs font-semibold text-[#132338]">
-                                {item.questionText}
-                              </p>
-                              {item.diagram && (
-                                <DiagramPreview diagram={item.diagram} />
-                              )}
-                              {item.answerText && (
-                                <p className="text-sm text-[#132338] whitespace-pre-wrap break-words bg-[#EAF3FC]/60 border border-[#C2D6EA] rounded-lg p-2.5">
-                                  {item.answerText}
-                                </p>
-                              )}
-                            </div>
-                          ))}
+                          {block.items.map((item) => {
+                            const draftVal = questionScoreDrafts[item.qId] ?? '';
+                            const hasSavedScore =
+                              item.qId in (selectedSubmission.questionScores || {});
+                            return (
+                              <div
+                                key={item.qId}
+                                className="bg-white border border-[#C2D6EA] rounded-lg p-3 space-y-2"
+                              >
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="space-y-1 min-w-0 flex-1">
+                                    <p className="text-[11px] font-mono font-semibold text-[#586D85]">
+                                      {item.stepLabel}
+                                    </p>
+                                    <p className="text-xs font-semibold text-[#132338]">
+                                      {item.questionText}
+                                    </p>
+                                  </div>
+                                  {gradingMode === 'per_question' ? (
+                                    <label className="shrink-0 flex flex-col items-end gap-1">
+                                      <span className="text-[10px] font-semibold text-[#455870]">
+                                        Skor
+                                      </span>
+                                      <input
+                                        type="number"
+                                        min={0}
+                                        max={1000}
+                                        step="any"
+                                        value={draftVal}
+                                        aria-label={`Skor untuk ${item.stepLabel}`}
+                                        onChange={(e) =>
+                                          setQuestionScoreDrafts((prev) => ({
+                                            ...prev,
+                                            [item.qId]: e.target.value,
+                                          }))
+                                        }
+                                        className="w-20 rounded-lg border border-[#C2D6EA] bg-[#DCEAF8] px-2.5 py-1.5 text-sm font-mono text-right text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none"
+                                      />
+                                    </label>
+                                  ) : (
+                                    hasSavedScore && (
+                                      <span className="shrink-0 text-[11px] font-mono font-semibold text-[#1B5E9A] bg-[#EAF3FC] border border-[#C2D6EA] px-2 py-0.5 rounded-md">
+                                        {selectedSubmission.questionScores[item.qId]}
+                                      </span>
+                                    )
+                                  )}
+                                </div>
+                                {item.diagram && (
+                                  <DiagramPreview diagram={item.diagram} />
+                                )}
+                                {item.answerText && (
+                                  <p className="text-sm text-[#132338] whitespace-pre-wrap break-words bg-[#EAF3FC]/60 border border-[#C2D6EA] rounded-lg p-2.5">
+                                    {item.answerText}
+                                  </p>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {gradingMode === 'per_question' && orderedMissionBlocks.length > 0 && (
+                  <div className="pt-2 border-t border-[#C2D6EA] flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-[#132338]">
+                      Total Nilai Otomatis:{' '}
+                      <span className="font-mono font-bold text-[#1B5E9A]">
+                        {perQuestionStats.scoredCount > 0 ? perQuestionStats.sum : '-'}
+                      </span>{' '}
+                      <span className="text-[11px] font-normal text-[#586D85]">
+                        ({perQuestionStats.scoredCount}/{perQuestionStats.totalCount} soal)
+                      </span>
+                    </p>
+                    <button
+                      type="button"
+                      disabled={savingGrade}
+                      onClick={() => void saveGradeData()}
+                      className="px-4 py-2 rounded-lg bg-[#1B5E9A] hover:bg-[#2A72B5] disabled:opacity-60 text-white text-xs font-semibold cursor-pointer min-h-[38px]"
+                    >
+                      {savingGrade ? 'Menyimpan...' : 'Simpan Nilai'}
+                    </button>
                   </div>
                 )}
               </div>

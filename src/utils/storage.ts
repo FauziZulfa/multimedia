@@ -12,11 +12,37 @@ import {
 } from '../data/defaults';
 import { formatDiagramExportLines } from '../components/DiagramBuilders';
 
-const STORAGE_KEY = 'sinau_prabha_state_v4';
+const LEGACY_STORAGE_KEY = 'sinau_prabha_state_v4';
+const STORAGE_KEY_PREFIX = 'sinau_prabha_state_v5:';
 
-export function loadAppState(): AppPersistedState {
+function normalizeKeyPart(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '_')
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 48);
+}
+
+export function getStudentStorageKey(studentName: string, studentClass: string): string {
+  const cls = normalizeKeyPart(studentClass);
+  const name = normalizeKeyPart(studentName);
+  if (!cls || !name) return '';
+  return `${STORAGE_KEY_PREFIX}${cls}:${name}`;
+}
+
+export function clearLegacySharedState(): void {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadAppState(storageKey?: string): AppPersistedState {
+  if (!storageKey) return createInitialState();
+  try {
+    const raw = window.localStorage.getItem(storageKey);
     if (!raw) return createInitialState();
     const parsed = JSON.parse(raw) as Partial<AppPersistedState>;
     const initial = createInitialState();
@@ -100,17 +126,21 @@ export function loadAppState(): AppPersistedState {
   }
 }
 
-export function saveAppState(state: AppPersistedState): void {
+export function saveAppState(state: AppPersistedState, storageKey?: string): void {
+  if (!storageKey) return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(storageKey, JSON.stringify(state));
   } catch {
     // Ignore storage quota errors gracefully
   }
 }
 
-export function clearAppState(): AppPersistedState {
+export function clearAppState(storageKey?: string): AppPersistedState {
   try {
-    window.localStorage.removeItem(STORAGE_KEY);
+    if (storageKey) {
+      window.localStorage.removeItem(storageKey);
+    }
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
   } catch {
     // Ignore
   }
@@ -346,9 +376,11 @@ export function buildMissionExportText(
           if (diagrams[q.id]) {
             lines.push(...formatDiagramExportLines(diagrams[q.id]));
           }
-          lines.push(
-            ans ? `    Jawaban: ${ans.replace(/\n/g, '\n    ')}` : '    Jawaban: (Belum diisi)'
-          );
+          if (!q.hideTextInput || ans) {
+            lines.push(
+              ans ? `    Jawaban: ${ans.replace(/\n/g, '\n    ')}` : '    Jawaban: (Belum diisi)'
+            );
+          }
         }
       }
     }
@@ -363,9 +395,11 @@ export function buildMissionExportText(
         if (diagrams[q.id]) {
           lines.push(...formatDiagramExportLines(diagrams[q.id]));
         }
-        lines.push(
-          ans ? `    Jawaban: ${ans.replace(/\n/g, '\n    ')}` : '    Jawaban: (Belum diisi)'
-        );
+        if (!q.hideTextInput || ans) {
+          lines.push(
+            ans ? `    Jawaban: ${ans.replace(/\n/g, '\n    ')}` : '    Jawaban: (Belum diisi)'
+          );
+        }
       }
     }
   }

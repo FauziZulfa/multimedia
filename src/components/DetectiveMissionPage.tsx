@@ -913,34 +913,53 @@ export function DetectiveMissionPage({
             </h3>
 
             <div className="space-y-5">
-              {activeScreen.questions.map((q, qIdx) => (
-                <div key={q.id} className="flex flex-col gap-2">
-                  <label
-                    htmlFor={q.id}
-                    className="text-sm font-semibold text-[#132338] leading-relaxed"
-                  >
-                    {activeScreen.questions.length > 1
-                      ? `${qIdx + 1}. ${q.text}`
-                      : q.text}
-                  </label>
+              {activeScreen.questions.map((q, qIdx) => {
+                const questionLabelText =
+                  activeScreen.questions.length > 1
+                    ? `${qIdx + 1}. ${q.text}`
+                    : q.text;
+                return (
+                  <div key={q.id} className="flex flex-col gap-2">
+                    {q.hideTextInput ? (
+                      <p className="text-sm font-semibold text-[#132338] leading-relaxed">
+                        {questionLabelText}
+                      </p>
+                    ) : (
+                      <label
+                        htmlFor={q.id}
+                        className="text-sm font-semibold text-[#132338] leading-relaxed"
+                      >
+                        {questionLabelText}
+                      </label>
+                    )}
 
-                  {q.diagramType && (
-                    <InteractiveDiagramField
-                      type={q.diagramType}
-                      value={diagrams[q.id]}
-                      onChange={(next) => handleDiagramChange(q.id, next)}
-                    />
-                  )}
+                    {q.diagramType && (
+                      <InteractiveDiagramField
+                        type={q.diagramType}
+                        value={diagrams[q.id]}
+                        onChange={(next) => handleDiagramChange(q.id, next)}
+                      />
+                    )}
 
-                  <textarea
-                    id={q.id}
-                    rows={q.diagramType ? 2 : 3}
-                    value={questionAnswers[q.id] || ''}
-                    onChange={(e) => handleQuestionAnswerChange(q.id, e.target.value)}
-                    className="w-full rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] px-3.5 py-2.5 text-sm text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none resize-y leading-relaxed"
-                  />
-                </div>
-              ))}
+                    {!q.hideTextInput && (
+                      <>
+                        {q.diagramType && (
+                          <span className="text-xs font-semibold text-[#455870] mt-1">
+                            Tuliskan perhitunganmu:
+                          </span>
+                        )}
+                        <textarea
+                          id={q.id}
+                          rows={q.diagramType ? 2 : 3}
+                          value={questionAnswers[q.id] || ''}
+                          onChange={(e) => handleQuestionAnswerChange(q.id, e.target.value)}
+                          className="w-full rounded-lg bg-[#DCEAF8] border border-[#C2D6EA] px-3.5 py-2.5 text-sm text-[#132338] focus:bg-white focus:border-[#1B5E9A] outline-none resize-y leading-relaxed"
+                        />
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

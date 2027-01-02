@@ -20,7 +20,7 @@ import {
   SUBMISSIONS_COLLECTION,
   TEACHER_EMAIL,
 } from './firebase';
-import { INVESTIGATION_STEPS, MISSIONS } from './data/defaults';
+import { createInitialState, INVESTIGATION_STEPS, MISSIONS } from './data/defaults';
 import {
   AppPersistedState,
   DiagramState,
@@ -31,7 +31,13 @@ import {
   ReflectionState,
   SampleDataset,
 } from './types';
-import { clearAppState, loadAppState, saveAppState } from './utils/storage';
+import {
+  clearAppState,
+  clearLegacySharedState,
+  getStudentStorageKey,
+  loadAppState,
+  saveAppState,
+} from './utils/storage';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { BottomNav } from './components/BottomNav';
@@ -157,20 +163,27 @@ function validateBeforeSubmit(
 }
 
 export default function App() {
-  const [state, setState] = useState<AppPersistedState>(() => loadAppState());
-  const [activePage, setActivePage] = useState<PageId>('home');
-  const [guideOpen, setGuideOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
-
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [isTeacher, setIsTeacher] = useState(false);
   const [studentName, setStudentName] = useState<string>(() =>
     loadSavedValue(STUDENT_NAME_STORAGE_KEY, 60)
   );
   const [studentClass, setStudentClass] = useState<string>(() =>
     loadSavedValue(STUDENT_CLASS_STORAGE_KEY, 20)
   );
+  const [state, setState] = useState<AppPersistedState>(() => {
+    clearLegacySharedState();
+    const savedName = loadSavedValue(STUDENT_NAME_STORAGE_KEY, 60);
+    const savedClass = loadSavedValue(STUDENT_CLASS_STORAGE_KEY, 20);
+    const key = getStudentStorageKey(savedName, savedClass);
+    return key ? loadAppState(key) : createInitialState();
+  });
+  const [activePage, setActivePage] = useState<PageId>('home');
+  const [quizSubTab, setQuizSubTab] = useState<'kuis' | 'refleksi'>('kuis');
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [isTeacher, setIsTeacher] = useState(false);
   const [isUpdatingLock, setIsUpdatingLock] = useState(false);
 
   const [warmupScore, setWarmupScore] = useState<number | null>(null);
@@ -184,6 +197,7 @@ export default function App() {
 
   const presenceCreatedRef = useRef(false);
   const loggingOutRef = useRef(false);
+  const remoteMeeting2UnlockedRef = useRef(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -229,6 +243,7 @@ export default function App() {
         const data = snapshot.data();
         if (typeof data.meeting2Unlocked !== 'boolean') return;
         const remoteUnlocked = data.meeting2Unlocked;
+        remoteMeeting2UnlockedRef.current = remoteUnlocked;
         setState((prev) => {
           if (
             prev.meeting2Unlocked === remoteUnlocked &&
@@ -251,9 +266,8 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  const isStudentSession = Boolean(
-    authUser && !isTeacher && studentName.trim() && studentClass.trim()
-  );
+  const studentStorageKey = getStudentStorageKey(studentName, studentClass);
+  const isStudentSession = Boolean(authUser && !isTeacher && studentStorageKey);
 
   // Listen to student's own submission document for teacher grades and feedback
   useEffect(() => {
@@ -349,10 +363,20 @@ export default function App() {
           loggingOutRef.current = true;
           presenceCreatedRef.current = false;
           void signOut(auth).finally(() => {
+            clearLegacySharedState();
+            const fresh = createInitialState();
+            const unlocked = remoteMeeting2UnlockedRef.current;
+            setState({ ...fresh, meeting2Unlocked: unlocked, activeMeeting: 1 });
             setStudentName('');
             setStudentClass('');
             saveValue(STUDENT_NAME_STORAGE_KEY, '', 60);
             saveValue(STUDENT_CLASS_STORAGE_KEY, '', 20);
+            setWarmupScore(null);
+            setSubmitError('');
+            setSubmissionStatus(null);
+            setTeacherScore(null);
+            setTeacherNote('');
+            setQuizSubTab('kuis');
             setActivePage('home');
             setToast('Sesi kamu telah dikeluarkan oleh guru.');
             loggingOutRef.current = false;
@@ -367,8 +391,9 @@ export default function App() {
   }, [isStudentSession, authUser]);
 
   useEffect(() => {
-    saveAppState(state);
-  }, [state]);
+    if (!isStudentSession || !studentStorageKey) return;
+    saveAppState(state, studentStorageKey);
+  }, [state, isStudentSession, studentStorageKey]);
 
   useEffect(() => {
     if (!toast) return;
@@ -380,6 +405,9 @@ export default function App() {
 
   const handleNavigate = (page: PageId, sectionId?: string) => {
     setActivePage(page);
+    if (page === 'quiz') {
+      setQuizSubTab(sectionId === 'refleksi' ? 'refleksi' : 'kuis');
+    }
     if (sectionId) {
       window.requestAnimationFrame(() => {
         window.setTimeout(() => {
@@ -407,7 +435,23 @@ export default function App() {
   const handleStudentLoginSuccess = (name: string, className: string) => {
     const cleanedName = name.trim().slice(0, 60);
     const cleanedClass = className.trim().slice(0, 20);
+    const nextKey = getStudentStorageKey(cleanedName, cleanedClass);
+    const nextState = loadAppState(nextKey);
+    const unlocked = remoteMeeting2UnlockedRef.current;
+
+    clearLegacySharedState();
     presenceCreatedRef.current = false;
+    setState({
+      ...nextState,
+      meeting2Unlocked: unlocked,
+      activeMeeting: !unlocked && nextState.activeMeeting === 2 ? 1 : nextState.activeMeeting,
+    });
+    setWarmupScore(null);
+    setSubmitError('');
+    setSubmissionStatus(null);
+    setTeacherScore(null);
+    setTeacherNote('');
+    setQuizSubTab('kuis');
     setStudentName(cleanedName);
     setStudentClass(cleanedClass);
     saveValue(STUDENT_NAME_STORAGE_KEY, cleanedName, 60);
@@ -428,13 +472,22 @@ export default function App() {
     }
     try {
       await signOut(auth);
+      clearLegacySharedState();
+      const fresh = createInitialState();
+      const unlocked = remoteMeeting2UnlockedRef.current;
+      setState({ ...fresh, meeting2Unlocked: unlocked, activeMeeting: 1 });
       setIsTeacher(false);
       presenceCreatedRef.current = false;
       setStudentName('');
       setStudentClass('');
       saveValue(STUDENT_NAME_STORAGE_KEY, '', 60);
       saveValue(STUDENT_CLASS_STORAGE_KEY, '', 20);
+      setWarmupScore(null);
       setSubmitError('');
+      setSubmissionStatus(null);
+      setTeacherScore(null);
+      setTeacherNote('');
+      setQuizSubTab('kuis');
       setActivePage('home');
       showToast('Berhasil keluar.');
     } catch (error) {
@@ -462,6 +515,7 @@ export default function App() {
         updatedBy: uid,
         updatedAt: serverTimestamp(),
       });
+      remoteMeeting2UnlockedRef.current = Boolean(unlock);
       setState((prev) => ({
         ...prev,
         meeting2Unlocked: Boolean(unlock),
@@ -637,8 +691,9 @@ export default function App() {
   };
 
   const handleResetAll = () => {
-    const fresh = clearAppState();
-    setState(fresh);
+    const fresh = clearAppState(studentStorageKey);
+    const unlocked = remoteMeeting2UnlockedRef.current;
+    setState({ ...fresh, meeting2Unlocked: unlocked, activeMeeting: 1 });
     setWarmupScore(null);
     setSubmitError('');
     setActivePage('home');
@@ -821,6 +876,7 @@ export default function App() {
 
         {activePage === 'quiz' && (
           <QuizRoomPage
+            initialSubTab={quizSubTab}
             meeting2Unlocked={state.meeting2Unlocked}
             onToggleMeeting2Unlock={handleToggleMeeting2Unlock}
             onBackToP1={() => {

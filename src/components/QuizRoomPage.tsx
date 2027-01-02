@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -28,6 +28,7 @@ interface QuizRoomPageProps {
   submissionStatus?: 'submitted' | 'graded' | null;
   teacherScore?: number | null;
   teacherNote?: string;
+  initialSubTab?: 'kuis' | 'refleksi';
 }
 
 export interface WarmupQuestion {
@@ -140,7 +141,14 @@ export function QuizRoomPage({
   submissionStatus = null,
   teacherScore = null,
   teacherNote = '',
+  initialSubTab = 'kuis',
 }: QuizRoomPageProps) {
+  const [activeSubTab, setActiveSubTab] = useState<'kuis' | 'refleksi'>(initialSubTab);
+
+  useEffect(() => {
+    setActiveSubTab(initialSubTab);
+  }, [initialSubTab]);
+
   const [editing, setEditing] = useState(false);
   const [draftUrl, setDraftUrl] = useState(quiz.url);
   const [draftCode, setDraftCode] = useState(quiz.code);
@@ -264,9 +272,44 @@ export function QuizRoomPage({
         </p>
       </section>
 
-      {/* Zona 2: Status Wayground + Pemanasan + Refleksi */}
-      <section className="py-6 px-4 flex flex-col gap-4">
-        {/* Wayground (Pertemuan 2) card */}
+      {/* Zona 2: Sub-tab Switcher (Latihan Kuis / Refleksi & Kirim) */}
+      <section className="py-5 px-4 flex flex-col gap-4">
+        <div
+          className="grid grid-cols-2 gap-1.5 bg-white border border-[#C2D6EA] rounded-[12px] p-1.5"
+          role="tablist"
+          aria-label="Bagian Quiz Room dan Refleksi"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSubTab === 'kuis'}
+            onClick={() => setActiveSubTab('kuis')}
+            className={`py-2.5 px-3 rounded-[8px] text-[13px] font-semibold transition-colors cursor-pointer min-h-[40px] ${
+              activeSubTab === 'kuis'
+                ? 'bg-[#1B5E9A] text-white shadow-sm'
+                : 'text-[#455870] hover:bg-[#EAF3FC] hover:text-[#132338]'
+            }`}
+          >
+            Latihan Kuis
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSubTab === 'refleksi'}
+            onClick={() => setActiveSubTab('refleksi')}
+            className={`py-2.5 px-3 rounded-[8px] text-[13px] font-semibold transition-colors cursor-pointer min-h-[40px] ${
+              activeSubTab === 'refleksi'
+                ? 'bg-[#1B5E9A] text-white shadow-sm'
+                : 'text-[#455870] hover:bg-[#EAF3FC] hover:text-[#132338]'
+            }`}
+          >
+            Refleksi &amp; Kirim
+          </button>
+        </div>
+
+        {activeSubTab === 'kuis' && (
+          <>
+            {/* Wayground (Pertemuan 2) card */}
         <article className="bg-white border border-[#C2D6EA] rounded-[12px] p-4 flex flex-col gap-3">
           <div className="flex items-center gap-4">
             <span className="w-10 h-10 rounded-[8px] bg-[#D4E7FA] text-[#1B5E9A] inline-flex items-center justify-center shrink-0">
@@ -477,7 +520,11 @@ export function QuizRoomPage({
             </span>
           )}
         </article>
+          </>
+        )}
 
+        {activeSubTab === 'refleksi' && (
+          <>
         {/* Catatan Refleksi */}
         <article
           id="refleksi"
@@ -613,6 +660,8 @@ export function QuizRoomPage({
               </span>
             </button>
           </article>
+        )}
+          </>
         )}
       </section>
     </div>

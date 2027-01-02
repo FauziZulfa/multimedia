@@ -13,7 +13,7 @@
    - Students may only `get`, `create`, and `update` their own doc (`request.auth.uid == userId`). Students CANNOT `list` or `delete` submissions.
    - On `create`, student MUST set `status == 'submitted'`, `teacherScore == null`, `teacherNote == ''`, `gradedAt == null`, `submittedAt == request.time`, and `updatedAt == request.time`.
    - On `update`, student `affectedKeys()` MUST exclude `teacherScore`, `teacherNote`, and `gradedAt`, and those fields MUST remain equal to `resource.data`.
-   - Only `isAdmin()` may `list`, `delete`, and `update` strictly `['teacherScore', 'teacherNote', 'status', 'gradedAt', 'updatedAt']` with `status == 'graded'`, `teacherScore` null or `0..100`, `teacherNote` `<= 1000` chars, `gradedAt == request.time`, and `updatedAt == request.time`.
+   - Only `isAdmin()` may `list`, `delete`, and `update` strictly `['teacherScore', 'teacherNote', 'questionScores', 'status', 'gradedAt', 'updatedAt']` with `status == 'graded'`, `teacherScore` null or `0..1000`, `questionScores` map (`<= 120` keys), `teacherNote` `<= 1000` chars, `gradedAt == request.time`, and `updatedAt == request.time`.
 5. No hardcoded passwords, API secrets, or unverified email claims are used for admin checks.
 
 ## 2. Attack Payloads That Must Return PERMISSION_DENIED

@@ -161,8 +161,13 @@
         "teacherScore": {
           "type": ["number", "null"],
           "minimum": 0,
-          "maximum": 100,
-          "description": "Numeric score assigned by the teacher (0-100)."
+          "maximum": 1000,
+          "description": "Numeric total score assigned by the teacher (direct overall or summed from questionScores)."
+        },
+        "questionScores": {
+          "type": "object",
+          "maxProperties": 120,
+          "description": "Optional teacher-only native map of question IDs to per-question numeric scores."
         },
         "teacherNote": {
           "type": "string",

@@ -382,7 +382,7 @@ export const MISSIONS: MissionDefinition[] = [
         title: 'Tahap 3, Melaksanakan rencana',
         questions: [
           { id: 'm1-l3-q1', text: 'Hitung jumlah porsi tiap menu dari seluruh pesanan, lalu isi tabel frekuensi (boleh memakai turus).' },
-          { id: 'm1-l3-q2', text: 'Buat diagram batang dari tabel itu.', diagramType: 'bar', placeholder: 'Catatan tambahan tentang diagram batangmu (opsional)...' },
+          { id: 'm1-l3-q2', text: 'Buat diagram batang dari tabel itu.', diagramType: 'bar', hideTextInput: true },
         ],
       },
       review: {
@@ -444,7 +444,7 @@ export const MISSIONS: MissionDefinition[] = [
       execute: {
         title: 'Tahap 3, Melaksanakan rencana',
         questions: [
-          { id: 'm2-l3-q1', text: 'Buat diagram garis dari data suhu lemari pendingin.', diagramType: 'line', placeholder: 'Catatan tambahan tentang diagram garismu (opsional)...' },
+          { id: 'm2-l3-q1', text: 'Buat diagram garis dari data suhu lemari pendingin.', diagramType: 'line', hideTextInput: true },
         ],
       },
       review: {
